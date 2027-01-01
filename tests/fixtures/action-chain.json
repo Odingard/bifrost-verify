@@ -1,0 +1,191 @@
+{
+  "format": "bifrost-action-chain/1",
+  "request": {
+    "id": "f39506ae-37e1-4a5e-8af6-28665740e768",
+    "counterparty_domain": "127.0.0.1:42113",
+    "action": "vendor.approve_evidence_sharing",
+    "parameters_sha256": "1748e5b562237637f7af0d4e3d15d118c268e47a60ed8f248142dc1c978dc6c9",
+    "nonce": "e3343d0d-f2bd-40e4-9a80-5dd6b6e7ae3a",
+    "verdict": "permit",
+    "reason": null,
+    "grant_id": "04c22938-d3ab-4319-8b73-279b5bfdfd68"
+  },
+  "delegation_credential": "eyJhbGciOiJFZERTQSIsImtpZCI6ImY2ZDZhNTQwLTE2NjMtNDAwZS05MDU0LTFmMGNmNGE4MGIxMyIsInR5cCI6ImJpZnJvc3QtZGVsZWdhdGlvbitqd3MifQ.eyJhY3Rpb25zIjpbInZlbmRvci5hcHByb3ZlX2V2aWRlbmNlX3NoYXJpbmciXSwiYWdlbnQiOiJvd25lci1iIiwiY2hhaW4iOlt7ImFjdGlvbnMiOlsidmVuZG9yLmFwcHJvdmVfZXZpZGVuY2Vfc2hhcmluZyJdLCJleHBpcmVzX2F0IjoxNzk4ODMzNDc3MDg0LCJpZCI6IjEzZjNiMTY5LWQ0YjUtNDVmNS05NmVkLTc2MTdmMjA5ZjM0YyIsImtleV90aHVtYnByaW50IjoiZXNOR0pYNXlOVkQyYWdILV8yZWtCQkItdl9TbHllc3RoX2tUcllOTzBSayIsImxpbWl0cyI6eyJhbW91bnQiOjEwMH0sInBhcmVudF9pZCI6bnVsbCwicHVycG9zZV9jb2RlIjoiZXZpZGVuY2Utc2hhcmluZyJ9XSwiZGVsZWdhdGlvbl9pZCI6IjEzZjNiMTY5LWQ0YjUtNDVmNS05NmVkLTc2MTdmMjA5ZjM0YyIsImV4cCI6MTc5ODgzMzQ3NywiZm9ybWF0IjoiYmlmcm9zdC1kZWxlZ2F0aW9uLzEiLCJpYXQiOjE3OTg4MzI1NzcsImlzc3VlZF9ieSI6Imh0dHA6Ly8xMjcuMC4wLjE6NDIxMTMiLCJrZXlfdGh1bWJwcmludCI6ImVzTkdKWDV5TlZEMmFnSC1fMmVrQkJCLXZfU2x5ZXN0aF9rVHJZTk8wUmsiLCJrZXlzX3VybCI6Imh0dHA6Ly8xMjcuMC4wLjE6NDIxMTMvLndlbGwta25vd24vYmlmcm9zdC1rZXlzLmpzb24iLCJsaW1pdHMiOnsiYW1vdW50IjoxMDB9LCJvcmciOnsiYXNzdXJhbmNlIjoic2VsZl9hc3NlcnRlZCIsImRvbWFpbiI6IjEyNy4wLjAuMTo0MjExMyJ9LCJzdGF0dXNfdXJsIjoiaHR0cDovLzEyNy4wLjAuMTo0MjExMy90L2ZlZGVyYXRlZC1iL3YxL2RlbGVnYXRpb25zLzEzZjNiMTY5LWQ0YjUtNDVmNS05NmVkLTc2MTdmMjA5ZjM0Yy9zdGF0dXMifQ.F7vKE3t_d3RJcg1EKdezP76Vmvhv05ufCJC081FQ5THCrvPU3a2s1Hq8ylaKCdVN0hKPcPwWXpAV7qAqnoNhCQ",
+  "proposal": {
+    "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLXByb3Bvc2FsK2p3cyIsImp3ayI6eyJrdHkiOiJFQyIsIngiOiJlSlp2Ylk0RmRIdmx5MXZEY0FnMC1IbFNsb1A2U2d6SUtFc1JvZVl2NU9ZIiwieSI6IlM4SjZ6U2Y3aGJZU3dPOWhwYW5hcERmY1dIOXV4enFIUTlfclBaLURuQnMiLCJjcnYiOiJQLTI1NiJ9fQ.eyJhY3Rpb25fdHlwZSI6InZlbmRvci5hcHByb3ZlX2V2aWRlbmNlX3NoYXJpbmciLCJkZWxlZ2F0aW9uX2NoYWluIjpbIjEzZjNiMTY5LWQ0YjUtNDVmNS05NmVkLTc2MTdmMjA5ZjM0YyJdLCJleHBpcmVzX2F0IjoxNzk4ODMyNjk3LCJub25jZSI6ImUzMzQzZDBkLWYyYmQtNDBlNC05YTgwLTVkZDZiNmU3YWUzYSIsInBhcmFtZXRlcnMiOnsiYW1vdW50IjoxMCwiY3VycmVuY3kiOiJVU0QifSwicGFyYW1ldGVyc19zaGEyNTYiOiIxNzQ4ZTViNTYyMjM3NjM3ZjdhZjBkNGUzZDE1ZDExOGMyNjhlNDdhNjBlZDhmMjQ4MTQyZGMxYzk3OGRjNmM5IiwicHVycG9zZSI6ImV2aWRlbmNlLXNoYXJpbmciLCJyZXF1ZXN0ZXJfYWdlbnQiOiJlc05HSlg1eU5WRDJhZ0gtXzJla0JCQi12X1NseWVzdGhfa1RyWU5PMFJrIiwicmVxdWVzdGVyX29yZyI6IjEyNy4wLjAuMTo0MjExMyJ9.YKWx8FdW-e89M3XMx9AZfHRgCTIT_Ij22ct_83Ana0icj8JgSNIhKgPHg0PDLhx5xkuuEzjxHfzZ9swLS6AXcg",
+    "jws_sha256": "86c34633488cd7fa9d88f6f6090b7d56d4b151e770745e0a6cd5e11ddf9ec0a2",
+    "prior_sha256": null,
+    "signer_domain": "127.0.0.1:42113",
+    "created_at": "2027-01-01T19:42:57.134Z"
+  },
+  "decision": {
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjMTRjNWQyLWE5MTItNGYyNC1hZWIyLTI0OWY4OWI1OTY1OCIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLWRlY2lzaW9uK2p3cyJ9.eyJhY2NlcHRhbmNlX3VybCI6Imh0dHA6Ly8xMjcuMC4wLjE6NDIxMTMvdC9mZWRlcmF0ZWQtYS92MS9hY3Rpb25zL2YzOTUwNmFlLTM3ZTEtNGE1ZS04YWY2LTI4NjY1NzQwZTc2OC9hY2NlcHRhbmNlIiwiY2xhaW1zIjp7ImF1dGhvcml0eSI6eyJhc3N1cmFuY2UiOiJzZWxmX2Fzc2VydGVkIiwiZGVsZWdhdGlvbl9jaGFpbiI6WyIxM2YzYjE2OS1kNGI1LTQ1ZjUtOTZlZC03NjE3ZjIwOWYzNGMiXSwib3JnX2RvbWFpbiI6IjEyNy4wLjAuMTo0MjExMyIsInZhbGlkX2F0IjoxNzk4ODMyNTc3fSwiYXV0aG9yaXphdGlvbiI6eyJncmFudF9pZCI6IjA0YzIyOTM4LWQzYWItNDMxOS04YjczLTI3OWI1YmZkZmQ2OCIsInBvbGljeSI6ImNvdW50ZXJwYXJ0eS1ncmFudEAxIiwidmVyZGljdCI6InBlcm1pdCJ9LCJleGVjdXRpb24iOiJ1bmNvbmZpcm1lZCJ9LCJlbnZlbG9wZSI6eyJhY3Rpb25fdHlwZSI6InZlbmRvci5hcHByb3ZlX2V2aWRlbmNlX3NoYXJpbmciLCJkZWxlZ2F0aW9uX2NoYWluIjpbIjEzZjNiMTY5LWQ0YjUtNDVmNS05NmVkLTc2MTdmMjA5ZjM0YyJdLCJleHBpcmVzX2F0IjoxNzk4ODMyNjk3LCJub25jZSI6ImUzMzQzZDBkLWYyYmQtNDBlNC05YTgwLTVkZDZiNmU3YWUzYSIsInBhcmFtZXRlcnMiOnsiYW1vdW50IjoxMCwiY3VycmVuY3kiOiJVU0QifSwicGFyYW1ldGVyc19zaGEyNTYiOiIxNzQ4ZTViNTYyMjM3NjM3ZjdhZjBkNGUzZDE1ZDExOGMyNjhlNDdhNjBlZDhmMjQ4MTQyZGMxYzk3OGRjNmM5IiwicHVycG9zZSI6ImV2aWRlbmNlLXNoYXJpbmciLCJyZXF1ZXN0ZXJfYWdlbnQiOiJlc05HSlg1eU5WRDJhZ0gtXzJla0JCQi12X1NseWVzdGhfa1RyWU5PMFJrIiwicmVxdWVzdGVyX29yZyI6IjEyNy4wLjAuMTo0MjExMyJ9LCJpYXQiOjE3OTg4MzI1NzcsImlzc3Vlcl9kb21haW4iOiIxMjcuMC4wLjE6NDIxMTMiLCJwYXJhbWV0ZXJzX3NoYTI1NiI6IjE3NDhlNWI1NjIyMzc2MzdmN2FmMGQ0ZTNkMTVkMTE4YzI2OGU0N2E2MGVkOGYyNDgxNDJkYzFjOTc4ZGM2YzkiLCJwcmlvcl9zaGEyNTYiOiI4NmMzNDYzMzQ4OGNkN2ZhOWQ4OGY2ZjYwOTBiN2Q1NmQ0YjE1MWU3NzA3NDVlMGE2Y2Q1ZTExZGRmOWVjMGEyIiwicmVxdWVzdF9pZCI6ImYzOTUwNmFlLTM3ZTEtNGE1ZS04YWY2LTI4NjY1NzQwZTc2OCIsInRlbmFudF9pZCI6ImE5ODY1ZGEwLTc2NDAtNDIxNS04NTgzLTI1NGU1MzE2YTE5NiIsInR5cCI6ImFjdGlvbi1kZWNpc2lvbiJ9.lqDBLuDPq-K8hPQlrZHzlp0LBQCoA5NQhzOLuqEfpYIDZSB_2q_yDegE-rl44beRiVYfT8wZEgSkfv-NeXzSDQ",
+    "jws_sha256": "638123b1abf301e678714f376b3e8490b57912dffd1d5dd1033635ccf0e879ae",
+    "prior_sha256": "86c34633488cd7fa9d88f6f6090b7d56d4b151e770745e0a6cd5e11ddf9ec0a2",
+    "signer_domain": null,
+    "created_at": "2027-01-01T19:42:57.134Z"
+  },
+  "acceptance": {
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImY2ZDZhNTQwLTE2NjMtNDAwZS05MDU0LTFmMGNmNGE4MGIxMyIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLWFjY2VwdGFuY2UrandzIn0.eyJhY2NlcHRlZF9hdCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMTcxWiIsInByaW9yX3NoYTI1NiI6IjYzODEyM2IxYWJmMzAxZTY3ODcxNGYzNzZiM2U4NDkwYjU3OTEyZGZmZDFkNWRkMTAzMzYzNWNjZjBlODc5YWUiLCJyZXF1ZXN0X2lkIjoiZjM5NTA2YWUtMzdlMS00YTVlLThhZjYtMjg2NjU3NDBlNzY4IiwidHlwIjoiYWN0aW9uLWFjY2VwdGFuY2UifQ.TgWoG5lBoPIPafY1d7HtMT5LzHjs2DmM0yNmur7gfJbf6a8rSxWFtJntvqRYp1zrtqZKYof3OKabC8bM_u34Cw",
+    "jws_sha256": "4b0bfacb72532848f65ed04eef17f0285a4dd89f98ab9547b8ba14c4f88294a5",
+    "prior_sha256": "638123b1abf301e678714f376b3e8490b57912dffd1d5dd1033635ccf0e879ae",
+    "signer_domain": "127.0.0.1:42113",
+    "created_at": "2027-01-01T19:42:57.189Z"
+  },
+  "execution": {
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjMTRjNWQyLWE5MTItNGYyNC1hZWIyLTI0OWY4OWI1OTY1OCIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLWV4ZWN1dGlvbitqd3MifQ.eyJleGVjdXRlZF9hdCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMjA0WiIsImV4dGVybmFsX3JlZiI6InN5bnRoZXRpYy10aWNrZXQtMSIsInByaW9yX3NoYTI1NiI6IjRiMGJmYWNiNzI1MzI4NDhmNjVlZDA0ZWVmMTdmMDI4NWE0ZGQ4OWY5OGFiOTU0N2I4YmExNGM0Zjg4Mjk0YTUiLCJyZXF1ZXN0X2lkIjoiZjM5NTA2YWUtMzdlMS00YTVlLThhZjYtMjg2NjU3NDBlNzY4Iiwic3RhdHVzIjoiY29tcGxldGVkIiwidHlwIjoiYWN0aW9uLWV4ZWN1dGlvbiJ9.iAWyB9t-kh8raArlnpZWhnQDKySRHGq37bqx1EZzsv8RQD00TdMPBD0NTdGyHM_4K-7buJiMLo4FXOoKdlk-Ag",
+    "jws_sha256": "feb555bac323f72123b7d4a5fcf5e3859a41565e6ef02a39c77e9130c5cefca4",
+    "prior_sha256": "4b0bfacb72532848f65ed04eef17f0285a4dd89f98ab9547b8ba14c4f88294a5",
+    "signer_domain": null,
+    "created_at": "2027-01-01T19:42:57.202Z"
+  },
+  "log_bundles": [
+    {
+      "kind": "decision",
+      "format": "bifrost-action-log-bundle/1",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjMTRjNWQyLWE5MTItNGYyNC1hZWIyLTI0OWY4OWI1OTY1OCIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLWRlY2lzaW9uK2p3cyJ9.eyJhY2NlcHRhbmNlX3VybCI6Imh0dHA6Ly8xMjcuMC4wLjE6NDIxMTMvdC9mZWRlcmF0ZWQtYS92MS9hY3Rpb25zL2YzOTUwNmFlLTM3ZTEtNGE1ZS04YWY2LTI4NjY1NzQwZTc2OC9hY2NlcHRhbmNlIiwiY2xhaW1zIjp7ImF1dGhvcml0eSI6eyJhc3N1cmFuY2UiOiJzZWxmX2Fzc2VydGVkIiwiZGVsZWdhdGlvbl9jaGFpbiI6WyIxM2YzYjE2OS1kNGI1LTQ1ZjUtOTZlZC03NjE3ZjIwOWYzNGMiXSwib3JnX2RvbWFpbiI6IjEyNy4wLjAuMTo0MjExMyIsInZhbGlkX2F0IjoxNzk4ODMyNTc3fSwiYXV0aG9yaXphdGlvbiI6eyJncmFudF9pZCI6IjA0YzIyOTM4LWQzYWItNDMxOS04YjczLTI3OWI1YmZkZmQ2OCIsInBvbGljeSI6ImNvdW50ZXJwYXJ0eS1ncmFudEAxIiwidmVyZGljdCI6InBlcm1pdCJ9LCJleGVjdXRpb24iOiJ1bmNvbmZpcm1lZCJ9LCJlbnZlbG9wZSI6eyJhY3Rpb25fdHlwZSI6InZlbmRvci5hcHByb3ZlX2V2aWRlbmNlX3NoYXJpbmciLCJkZWxlZ2F0aW9uX2NoYWluIjpbIjEzZjNiMTY5LWQ0YjUtNDVmNS05NmVkLTc2MTdmMjA5ZjM0YyJdLCJleHBpcmVzX2F0IjoxNzk4ODMyNjk3LCJub25jZSI6ImUzMzQzZDBkLWYyYmQtNDBlNC05YTgwLTVkZDZiNmU3YWUzYSIsInBhcmFtZXRlcnMiOnsiYW1vdW50IjoxMCwiY3VycmVuY3kiOiJVU0QifSwicGFyYW1ldGVyc19zaGEyNTYiOiIxNzQ4ZTViNTYyMjM3NjM3ZjdhZjBkNGUzZDE1ZDExOGMyNjhlNDdhNjBlZDhmMjQ4MTQyZGMxYzk3OGRjNmM5IiwicHVycG9zZSI6ImV2aWRlbmNlLXNoYXJpbmciLCJyZXF1ZXN0ZXJfYWdlbnQiOiJlc05HSlg1eU5WRDJhZ0gtXzJla0JCQi12X1NseWVzdGhfa1RyWU5PMFJrIiwicmVxdWVzdGVyX29yZyI6IjEyNy4wLjAuMTo0MjExMyJ9LCJpYXQiOjE3OTg4MzI1NzcsImlzc3Vlcl9kb21haW4iOiIxMjcuMC4wLjE6NDIxMTMiLCJwYXJhbWV0ZXJzX3NoYTI1NiI6IjE3NDhlNWI1NjIyMzc2MzdmN2FmMGQ0ZTNkMTVkMTE4YzI2OGU0N2E2MGVkOGYyNDgxNDJkYzFjOTc4ZGM2YzkiLCJwcmlvcl9zaGEyNTYiOiI4NmMzNDYzMzQ4OGNkN2ZhOWQ4OGY2ZjYwOTBiN2Q1NmQ0YjE1MWU3NzA3NDVlMGE2Y2Q1ZTExZGRmOWVjMGEyIiwicmVxdWVzdF9pZCI6ImYzOTUwNmFlLTM3ZTEtNGE1ZS04YWY2LTI4NjY1NzQwZTc2OCIsInRlbmFudF9pZCI6ImE5ODY1ZGEwLTc2NDAtNDIxNS04NTgzLTI1NGU1MzE2YTE5NiIsInR5cCI6ImFjdGlvbi1kZWNpc2lvbiJ9.lqDBLuDPq-K8hPQlrZHzlp0LBQCoA5NQhzOLuqEfpYIDZSB_2q_yDegE-rl44beRiVYfT8wZEgSkfv-NeXzSDQ",
+      "issuer_origin": "http://127.0.0.1:42113",
+      "keys": {
+        "keys": [
+          {
+            "x": "LHikFOKnVrJs02YEQ0la9GvE_5bwjsc-DU55_BVHdBw",
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "kid": "ac14c5d2-a912-4f24-aeb2-249f89b59658",
+            "alg": "EdDSA",
+            "use": "sig"
+          }
+        ]
+      },
+      "log": {
+        "log_id": "d05774c80905a9e8812edafdda3be8138c47cb2eaa5136921f384458114b0af0",
+        "leaf_kind": "action",
+        "public_jwk": {
+          "x": "CUp-1iBz1m_kAv7bOiDDPj1XpRJG79Y9zqd9Tzy9Ojc",
+          "crv": "Ed25519",
+          "kty": "OKP"
+        },
+        "origin": "127.0.0.1:42113/bifrost-log",
+        "checkpoint_vkey": "127.0.0.1:42113/bifrost-log+442b150e+AQlKftYgc9Zv5AL+2zogwz49V6USRu/WPc6nfU88vTo3",
+        "sth": "eyJhbGciOiJFZERTQSIsImtpZCI6IjRiYmJkNTI4LTRhOTctNGE4Mi1hOTBjLTg1ZDVlNjM5NzExMyIsInR5cCI6ImJpZnJvc3Qtc3RoK2p3cyJ9.eyJsb2dfaWQiOiJkMDU3NzRjODA5MDVhOWU4ODEyZWRhZmRkYTNiZTgxMzhjNDdjYjJlYWE1MTM2OTIxZjM4NDQ1ODExNGIwYWYwIiwicm9vdF9oYXNoIjoiN2UxZGQwYjBlODljNjBhNTk0YmIzYjc3ZjgxMmM2NjhhODFmY2YyZGFkYmYwOGQ4MmUwNzE3ZmMzNjM1NTQ0YiIsInRpbWVzdGFtcCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMjE2WiIsInRyZWVfc2l6ZSI6N30.AP6rITb_73GyabSznzEVii8o_m1bU8JLJmfCZemP8sidw_A2h-P_DviWUM9mYnM-CP6y9DdwmUeDGlmReHy4Cw",
+        "leaf_index": 4,
+        "tree_size": 7,
+        "audit_path": [
+          "79af4d155b867e9cf12544c4b9b80f36ed213d0d30d05ddd5245ca2a88d72331",
+          "91b46727cb6e5e257eb387a0c388f99b2b54c499d2bbcb8909789d18c46851bf",
+          "3d93ad539ebe645bcc87a13b4aeebffe0f91cf2dc19bf145748174eca01081e8"
+        ]
+      }
+    },
+    {
+      "kind": "proposal",
+      "format": "bifrost-action-log-bundle/1",
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLXByb3Bvc2FsK2p3cyIsImp3ayI6eyJrdHkiOiJFQyIsIngiOiJlSlp2Ylk0RmRIdmx5MXZEY0FnMC1IbFNsb1A2U2d6SUtFc1JvZVl2NU9ZIiwieSI6IlM4SjZ6U2Y3aGJZU3dPOWhwYW5hcERmY1dIOXV4enFIUTlfclBaLURuQnMiLCJjcnYiOiJQLTI1NiJ9fQ.eyJhY3Rpb25fdHlwZSI6InZlbmRvci5hcHByb3ZlX2V2aWRlbmNlX3NoYXJpbmciLCJkZWxlZ2F0aW9uX2NoYWluIjpbIjEzZjNiMTY5LWQ0YjUtNDVmNS05NmVkLTc2MTdmMjA5ZjM0YyJdLCJleHBpcmVzX2F0IjoxNzk4ODMyNjk3LCJub25jZSI6ImUzMzQzZDBkLWYyYmQtNDBlNC05YTgwLTVkZDZiNmU3YWUzYSIsInBhcmFtZXRlcnMiOnsiYW1vdW50IjoxMCwiY3VycmVuY3kiOiJVU0QifSwicGFyYW1ldGVyc19zaGEyNTYiOiIxNzQ4ZTViNTYyMjM3NjM3ZjdhZjBkNGUzZDE1ZDExOGMyNjhlNDdhNjBlZDhmMjQ4MTQyZGMxYzk3OGRjNmM5IiwicHVycG9zZSI6ImV2aWRlbmNlLXNoYXJpbmciLCJyZXF1ZXN0ZXJfYWdlbnQiOiJlc05HSlg1eU5WRDJhZ0gtXzJla0JCQi12X1NseWVzdGhfa1RyWU5PMFJrIiwicmVxdWVzdGVyX29yZyI6IjEyNy4wLjAuMTo0MjExMyJ9.YKWx8FdW-e89M3XMx9AZfHRgCTIT_Ij22ct_83Ana0icj8JgSNIhKgPHg0PDLhx5xkuuEzjxHfzZ9swLS6AXcg",
+      "issuer_origin": "http://127.0.0.1:42113",
+      "keys": {
+        "keys": [
+          {
+            "x": "LHikFOKnVrJs02YEQ0la9GvE_5bwjsc-DU55_BVHdBw",
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "kid": "ac14c5d2-a912-4f24-aeb2-249f89b59658",
+            "alg": "EdDSA",
+            "use": "sig"
+          }
+        ]
+      },
+      "log": {
+        "log_id": "d05774c80905a9e8812edafdda3be8138c47cb2eaa5136921f384458114b0af0",
+        "leaf_kind": "action",
+        "public_jwk": {
+          "x": "CUp-1iBz1m_kAv7bOiDDPj1XpRJG79Y9zqd9Tzy9Ojc",
+          "crv": "Ed25519",
+          "kty": "OKP"
+        },
+        "origin": "127.0.0.1:42113/bifrost-log",
+        "checkpoint_vkey": "127.0.0.1:42113/bifrost-log+442b150e+AQlKftYgc9Zv5AL+2zogwz49V6USRu/WPc6nfU88vTo3",
+        "sth": "eyJhbGciOiJFZERTQSIsImtpZCI6IjRiYmJkNTI4LTRhOTctNGE4Mi1hOTBjLTg1ZDVlNjM5NzExMyIsInR5cCI6ImJpZnJvc3Qtc3RoK2p3cyJ9.eyJsb2dfaWQiOiJkMDU3NzRjODA5MDVhOWU4ODEyZWRhZmRkYTNiZTgxMzhjNDdjYjJlYWE1MTM2OTIxZjM4NDQ1ODExNGIwYWYwIiwicm9vdF9oYXNoIjoiN2UxZGQwYjBlODljNjBhNTk0YmIzYjc3ZjgxMmM2NjhhODFmY2YyZGFkYmYwOGQ4MmUwNzE3ZmMzNjM1NTQ0YiIsInRpbWVzdGFtcCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMjE2WiIsInRyZWVfc2l6ZSI6N30.AP6rITb_73GyabSznzEVii8o_m1bU8JLJmfCZemP8sidw_A2h-P_DviWUM9mYnM-CP6y9DdwmUeDGlmReHy4Cw",
+        "leaf_index": 3,
+        "tree_size": 7,
+        "audit_path": [
+          "50f51a67880e160e9cd2f358302d3d617d74a4319b24bfb250a79c33bfd6bedd",
+          "686826cb8c63d612bbab53f41bbcd987aa38251fc389452f0da8a155f5baa348",
+          "5a508a19c1ecebe2611a75ccae005328f6d41f6b8a8df5dccaa73374a502fec5"
+        ]
+      }
+    },
+    {
+      "kind": "acceptance",
+      "format": "bifrost-action-log-bundle/1",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImY2ZDZhNTQwLTE2NjMtNDAwZS05MDU0LTFmMGNmNGE4MGIxMyIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLWFjY2VwdGFuY2UrandzIn0.eyJhY2NlcHRlZF9hdCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMTcxWiIsInByaW9yX3NoYTI1NiI6IjYzODEyM2IxYWJmMzAxZTY3ODcxNGYzNzZiM2U4NDkwYjU3OTEyZGZmZDFkNWRkMTAzMzYzNWNjZjBlODc5YWUiLCJyZXF1ZXN0X2lkIjoiZjM5NTA2YWUtMzdlMS00YTVlLThhZjYtMjg2NjU3NDBlNzY4IiwidHlwIjoiYWN0aW9uLWFjY2VwdGFuY2UifQ.TgWoG5lBoPIPafY1d7HtMT5LzHjs2DmM0yNmur7gfJbf6a8rSxWFtJntvqRYp1zrtqZKYof3OKabC8bM_u34Cw",
+      "issuer_origin": "http://127.0.0.1:42113",
+      "keys": {
+        "keys": [
+          {
+            "x": "LHikFOKnVrJs02YEQ0la9GvE_5bwjsc-DU55_BVHdBw",
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "kid": "ac14c5d2-a912-4f24-aeb2-249f89b59658",
+            "alg": "EdDSA",
+            "use": "sig"
+          }
+        ]
+      },
+      "log": {
+        "log_id": "d05774c80905a9e8812edafdda3be8138c47cb2eaa5136921f384458114b0af0",
+        "leaf_kind": "action",
+        "public_jwk": {
+          "x": "CUp-1iBz1m_kAv7bOiDDPj1XpRJG79Y9zqd9Tzy9Ojc",
+          "crv": "Ed25519",
+          "kty": "OKP"
+        },
+        "origin": "127.0.0.1:42113/bifrost-log",
+        "checkpoint_vkey": "127.0.0.1:42113/bifrost-log+442b150e+AQlKftYgc9Zv5AL+2zogwz49V6USRu/WPc6nfU88vTo3",
+        "sth": "eyJhbGciOiJFZERTQSIsImtpZCI6IjRiYmJkNTI4LTRhOTctNGE4Mi1hOTBjLTg1ZDVlNjM5NzExMyIsInR5cCI6ImJpZnJvc3Qtc3RoK2p3cyJ9.eyJsb2dfaWQiOiJkMDU3NzRjODA5MDVhOWU4ODEyZWRhZmRkYTNiZTgxMzhjNDdjYjJlYWE1MTM2OTIxZjM4NDQ1ODExNGIwYWYwIiwicm9vdF9oYXNoIjoiN2UxZGQwYjBlODljNjBhNTk0YmIzYjc3ZjgxMmM2NjhhODFmY2YyZGFkYmYwOGQ4MmUwNzE3ZmMzNjM1NTQ0YiIsInRpbWVzdGFtcCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMjE2WiIsInRyZWVfc2l6ZSI6N30.AP6rITb_73GyabSznzEVii8o_m1bU8JLJmfCZemP8sidw_A2h-P_DviWUM9mYnM-CP6y9DdwmUeDGlmReHy4Cw",
+        "leaf_index": 5,
+        "tree_size": 7,
+        "audit_path": [
+          "cb959867647bea1bfebe9500bb6d4721abaf9607a619d504ddb7d8accff64473",
+          "91b46727cb6e5e257eb387a0c388f99b2b54c499d2bbcb8909789d18c46851bf",
+          "3d93ad539ebe645bcc87a13b4aeebffe0f91cf2dc19bf145748174eca01081e8"
+        ]
+      }
+    },
+    {
+      "kind": "execution",
+      "format": "bifrost-action-log-bundle/1",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjMTRjNWQyLWE5MTItNGYyNC1hZWIyLTI0OWY4OWI1OTY1OCIsInR5cCI6ImJpZnJvc3QtYWN0aW9uLWV4ZWN1dGlvbitqd3MifQ.eyJleGVjdXRlZF9hdCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMjA0WiIsImV4dGVybmFsX3JlZiI6InN5bnRoZXRpYy10aWNrZXQtMSIsInByaW9yX3NoYTI1NiI6IjRiMGJmYWNiNzI1MzI4NDhmNjVlZDA0ZWVmMTdmMDI4NWE0ZGQ4OWY5OGFiOTU0N2I4YmExNGM0Zjg4Mjk0YTUiLCJyZXF1ZXN0X2lkIjoiZjM5NTA2YWUtMzdlMS00YTVlLThhZjYtMjg2NjU3NDBlNzY4Iiwic3RhdHVzIjoiY29tcGxldGVkIiwidHlwIjoiYWN0aW9uLWV4ZWN1dGlvbiJ9.iAWyB9t-kh8raArlnpZWhnQDKySRHGq37bqx1EZzsv8RQD00TdMPBD0NTdGyHM_4K-7buJiMLo4FXOoKdlk-Ag",
+      "issuer_origin": "http://127.0.0.1:42113",
+      "keys": {
+        "keys": [
+          {
+            "x": "LHikFOKnVrJs02YEQ0la9GvE_5bwjsc-DU55_BVHdBw",
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "kid": "ac14c5d2-a912-4f24-aeb2-249f89b59658",
+            "alg": "EdDSA",
+            "use": "sig"
+          }
+        ]
+      },
+      "log": {
+        "log_id": "d05774c80905a9e8812edafdda3be8138c47cb2eaa5136921f384458114b0af0",
+        "leaf_kind": "action",
+        "public_jwk": {
+          "x": "CUp-1iBz1m_kAv7bOiDDPj1XpRJG79Y9zqd9Tzy9Ojc",
+          "crv": "Ed25519",
+          "kty": "OKP"
+        },
+        "origin": "127.0.0.1:42113/bifrost-log",
+        "checkpoint_vkey": "127.0.0.1:42113/bifrost-log+442b150e+AQlKftYgc9Zv5AL+2zogwz49V6USRu/WPc6nfU88vTo3",
+        "sth": "eyJhbGciOiJFZERTQSIsImtpZCI6IjRiYmJkNTI4LTRhOTctNGE4Mi1hOTBjLTg1ZDVlNjM5NzExMyIsInR5cCI6ImJpZnJvc3Qtc3RoK2p3cyJ9.eyJsb2dfaWQiOiJkMDU3NzRjODA5MDVhOWU4ODEyZWRhZmRkYTNiZTgxMzhjNDdjYjJlYWE1MTM2OTIxZjM4NDQ1ODExNGIwYWYwIiwicm9vdF9oYXNoIjoiN2UxZGQwYjBlODljNjBhNTk0YmIzYjc3ZjgxMmM2NjhhODFmY2YyZGFkYmYwOGQ4MmUwNzE3ZmMzNjM1NTQ0YiIsInRpbWVzdGFtcCI6IjIwMjctMDEtMDFUMTk6NDI6NTcuMjE2WiIsInRyZWVfc2l6ZSI6N30.AP6rITb_73GyabSznzEVii8o_m1bU8JLJmfCZemP8sidw_A2h-P_DviWUM9mYnM-CP6y9DdwmUeDGlmReHy4Cw",
+        "leaf_index": 6,
+        "tree_size": 7,
+        "audit_path": [
+          "a7bab67a085a4a9f23e942120ad285a3bdd07235c2b3d0ca8ae41c3a721a84cd",
+          "3d93ad539ebe645bcc87a13b4aeebffe0f91cf2dc19bf145748174eca01081e8"
+        ]
+      }
+    }
+  ]
+}

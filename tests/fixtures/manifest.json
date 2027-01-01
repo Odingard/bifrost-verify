@@ -1,0 +1,16 @@
+{
+  "generated_from": "Odingard/Bifrost@main",
+  "bifrost_commit": "c3b247d7df9b3fb685be0059dc030b90619153d0",
+  "origin": "http://127.0.0.1:42113",
+  "formats": [
+    "bifrost-receipt/1",
+    "bifrost-receipt-bundle/1",
+    "bifrost-review-packet+jws",
+    "bifrost-review-packet-bundle/1",
+    "W3C VC eddsa-jcs-2022",
+    "bifrost-action-chain/1",
+    "bifrost-audit-acceptance-bundle/1",
+    "bifrost-work-verification/1",
+    "bifrost-correction+jws"
+  ]
+}

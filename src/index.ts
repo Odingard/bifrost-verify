@@ -7,6 +7,7 @@ import type { JWK } from 'jose';
 export { canonicalize, logLeafInput, sthPayload, logId, verifySth } from './core.ts';
 export type { ReceiptBundle, BundleReport, PacketReport } from './core.ts';
 export {
+  REVIEW_PACKET_PROTOCOLS,
   verifyPacket,
   verifyPacketBundle,
   checkOnline,
@@ -103,7 +104,10 @@ export { fetchDomainDoc } from './core.ts';
 export type { VerifyBundleOpts } from './core.ts';
 export { verifyActionChain } from './action.ts';
 export type { ActionChainExport, ActionChainReport } from './action.ts';
+export { verifyCorrection, supersededBy } from './correction.ts';
+export type { CorrectionReport } from './correction.ts';
 export { verifyAuditAcceptance } from './audit.ts';
+export { verifyWorkVerification } from './field.ts';
 export type { AuditAcceptanceBundle, AuditAcceptanceReport } from './audit.ts';
 export {
   base58btcEncode,

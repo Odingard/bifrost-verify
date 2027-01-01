@@ -1,0 +1,22 @@
+{
+  "127.0.0.1:42113": {
+    "keys": [
+      {
+        "x": "LHikFOKnVrJs02YEQ0la9GvE_5bwjsc-DU55_BVHdBw",
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "kid": "ac14c5d2-a912-4f24-aeb2-249f89b59658",
+        "alg": "EdDSA",
+        "use": "sig"
+      },
+      {
+        "x": "H_Nk5JEpejEi5Be9Wck_EfZCc8cl2OMVnNBg_IevOvM",
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "kid": "f6d6a540-1663-400e-9054-1f0cf4a80b13",
+        "alg": "EdDSA",
+        "use": "sig"
+      }
+    ]
+  }
+}

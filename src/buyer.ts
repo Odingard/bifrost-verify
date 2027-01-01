@@ -97,6 +97,7 @@ export const DERIVATION_TEXT: Record<string, string> = {
   'model-entailed':
     'A model wrote the answer and a second check confirmed the evidence supports it.',
   'owner-approved': 'A person at the vendor approved this answer.',
+  computed: "Bifrost computed this value from the vendor's records; only the result was disclosed.",
 };
 
 const safePayload = (jws: string) => {

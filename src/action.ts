@@ -45,7 +45,14 @@ export type ActionChainReport = {
   integrity: 'valid' | 'invalid';
   authority: 'valid' | 'invalid' | 'unknown';
   authorization: 'permit' | 'deny' | 'unknown';
+ /** : only set when the decision's policy is mandate@1.
+   * 'within_rule' = the embedded rule covers the envelope; cap compliance
+   * depends on node state and is not asserted. */
+  mandate?: 'within_rule' | 'outside_rule';
   execution: 'reported' | 'none' | 'invalid';
+ /** : verified corrections superseding any artifact's
+   * jws_sha256 (correction jws_sha256 values). Only when opts.corrections. */
+  superseded_by?: string[];
   failures: string[];
   details: {
     delegation?: JsonObject;
@@ -134,6 +141,7 @@ export async function verifyActionChain(
   opts: {
     orgKeys?: Record<string, { keys: JsonObject[] }>;
     status?: Record<string, string>;
+    corrections?: string[];
   } = {},
 ): Promise<ActionChainReport> {
   const failures: string[] = [];
@@ -146,6 +154,7 @@ export async function verifyActionChain(
   let integrity: 'valid' | 'invalid' = 'valid';
   let authority: ActionChainReport['authority'] = 'unknown';
   let authorization: ActionChainReport['authorization'] = 'unknown';
+  let mandate: ActionChainReport['mandate'];
   let execution: ActionChainReport['execution'] = 'none';
   let delegation: JsonObject | undefined;
   let decision: JsonObject | undefined;
@@ -256,6 +265,36 @@ export async function verifyActionChain(
       if (integrity === 'valid') {
         const auth = decision.claims?.authorization;
         authorization = auth?.verdict === 'permit' ? 'permit' : auth?.verdict === 'deny' ? 'deny' : 'unknown';
+ // (): a mandate@1 permit embeds the matched
+        // rule — check it covers the envelope's action_type, purpose and
+        // per_action limits. Window-cap compliance depends on node state
+        // the export doesn't carry, so this never claims more than
+        // 'within_rule'.
+        if (auth?.policy === 'mandate@1') {
+          const rule = auth.rule as JsonObject | undefined;
+          const withinRule = (() => {
+            if (!rule) return false;
+            if (
+              !Array.isArray(rule.action_types) ||
+              !rule.action_types.includes(envelope.action_type)
+            )
+              return false;
+            if (
+              Array.isArray(rule.purpose_codes) &&
+              rule.purpose_codes.length > 0 &&
+              !rule.purpose_codes.includes(envelope.purpose)
+            )
+              return false;
+            const limits = (rule.per_action ?? {}) as Record<string, number>;
+            const params = (envelope.parameters ?? {}) as Record<string, unknown>;
+            for (const [key, max] of Object.entries(limits)) {
+              const value = params[key];
+              if (typeof value !== 'number' || value > max) return false;
+            }
+            return true;
+          })();
+          mandate = withinRule ? 'within_rule' : 'outside_rule';
+        }
         if (chain.request.verdict && chain.request.verdict !== authorization) {
           integrity = 'invalid';
           failures.push('verdict_mismatch');
@@ -323,11 +362,40 @@ export async function verifyActionChain(
     }
   }
 
+ // : a verified correction whose prior_sha256 matches any
+  // artifact's jws_sha256 supersedes that artifact. Corrections are verified
+  // against the chain's own keys (the issuer's bundle keys, or the signing
+  // org's keys for foreign-signed artifacts).
+  let superseded_by: string[] | undefined;
+  if (opts.corrections?.length) {
+    const { verifyCorrection } = await import('./correction.ts');
+    superseded_by = [];
+    const artifactShas = new Set(
+      ['proposal', 'decision', 'acceptance', 'execution']
+        .map((k) => chain[k as 'proposal'])
+        .filter((a): a is ActionArtifact => a !== null && a !== undefined)
+        .map((a) => a.jws_sha256),
+    );
+    const bundleKeys = bundles.get('decision')?.keys?.keys ?? bundles.get('execution')?.keys?.keys;
+    for (const cjws of opts.corrections) {
+      for (const sha of artifactShas) {
+        const keys =
+          (Array.isArray(bundleKeys) ? bundleKeys : opts.orgKeys
+            ? Object.values(opts.orgKeys)[0]?.keys
+            : undefined) ?? [];
+        const report = await verifyCorrection(cjws, { keys }, sha);
+        if (report.valid && report.superseded_by) superseded_by.push(report.superseded_by);
+      }
+    }
+  }
+
   return {
     integrity,
     authority,
     authorization,
+    ...(mandate ? { mandate } : {}),
     execution,
+    ...(superseded_by ? { superseded_by } : {}),
     failures,
     details: { ...(delegation ? { delegation } : {}), ...(decision ? { decision } : {}), receipts: receiptResults },
   };

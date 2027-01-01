@@ -1,0 +1,18 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/multikey/v1"
+  ],
+  "id": "did:web:127.0.0.1%3A42113:t:verify-fixture",
+  "verificationMethod": [
+    {
+      "id": "did:web:127.0.0.1%3A42113:t:verify-fixture#ef9f0eff-f614-4c14-84c1-aa682b80bb78",
+      "type": "Multikey",
+      "controller": "did:web:127.0.0.1%3A42113:t:verify-fixture",
+      "publicKeyMultibase": "z6Mkn7xe1hpLALTC7HFjrFMGN1PibYcyUk51vp63Bgh1U2Th"
+    }
+  ],
+  "assertionMethod": [
+    "did:web:127.0.0.1%3A42113:t:verify-fixture#ef9f0eff-f614-4c14-84c1-aa682b80bb78"
+  ]
+}

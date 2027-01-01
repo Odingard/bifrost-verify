@@ -1,8 +1,7 @@
-# Bifrost exchange — agent review protocol (v1 draft)
+# Bifrost exchange — agent review protocol (v1)
 
-Status: Draft, open specification. It describes the exchange as implemented on
-`main`; the packet protocol string is still `bifrost-review/1-local-experimental`
-and is renamed only when this draft is frozen. Answer receipts are specified in
+Status: v1.0.0, frozen. The packet protocol string is `bifrost-review/1`.
+Answer receipts are specified in
 [bifrost-receipt-v1.md](bifrost-receipt-v1.md); this document covers everything
 around them: how a buyer's agent connects, asks, assembles a review, and how
 anyone verifies the result without a Bifrost account.
@@ -34,6 +33,9 @@ discloses evidence-backed answers and signs what it disclosed.
   protocol versions `2025-06-18` and later accepted).
 - Discovery: `/.well-known/oauth-protected-resource/t/<slug>/mcp`
   (RFC 9728) names the authorization server.
+- `capabilities.packs` (optional, Bifrost): `trust.json` may list the
+  node's enabled vertical packs as `{id, version, label}`; absent means no
+  pack-aware behaviour is advertised.
 - Authorization: OAuth 2.1 authorization code + PKCE with dynamic client
   registration. The buyer verifies their email on the consent page.
 - Tokens are audience-bound to that MCP endpoint and DPoP-bound (RFC 9449)
@@ -66,6 +68,8 @@ receipts and packets already issued stay verifiable.
 | `get_escalation` | Status of a question routed to the responder's people. |
 | `get_document_link` | Short-lived download link for a permitted document. |
 | `request_access` | Asks for a higher tier (for example NDA). |
+| `list_computed_answers` | Owner only: the tenant's computed-answer definitions. |
+| `get_computed_answer` | A deterministically computed answer with a `computed`-derivation receipt, or a refusal. |
 
 Rules every responder MUST enforce:
 
@@ -300,3 +304,167 @@ exposes an OpenID AuthZEN 1.0 policy-decision endpoint.
   with top-level defaults; `evaluations_semantic` accepts `execute_all`,
   `deny_on_first_deny` and `permit_on_first_permit`. The PDP exposes
   decisions only and is never an enforcement point.
+
+## 13. Node directory (L3, Bifrost)
+
+Directory artifacts are compact JWS signed by tenant or directory receipt
+keys. The directory is a global registry of domains — no tenant ids and no
+payload fields — served only when the node sets `BIF_DIRECTORY_TENANT`.
+
+- **`bifrost-directory-challenge+jws`** — `{nonce, domain, node_origin,
+  keys_url, iat, exp}` signed by the registering node's tenant receipt key
+  over a directory-issued nonce (`POST /v1/network/directory/challenge`,
+  5-minute expiry, single-use). `keys_url` must equal the canonical
+  `https?://<domain>/.well-known/bifrost-keys.json`; the directory fetches
+  that document and verifies `kid`/signature inside it before upserting
+  `network_directory` (`assurance: domain_verified`, `status: active`).
+- **`bifrost-directory-entry+jws`** — `{domain, node_origin, keys_url, did,
+  assurance, status, verified_at, iat, exp}` signed by the directory
+  tenant's receipt key, `exp` = +24h, returned by public
+  `GET /v1/network/directory/:domain`. Suspended and stale entries are
+  served with their real status — never as `active`.
+- **Peer resolution.** With `BIF_DIRECTORY_URL` set, federation resolves a
+  counterparty's `keys_url` through the directory entry, verified against
+  the pinned `BIF_DIRECTORY_KEYS_URL` document; stale/suspended/invalid
+  entries fail closed with `keys_unavailable`. Without it the trust-domain
+  fallback is unchanged. All fetches cross the effects boundary and never
+  run inside a transaction.
+- **Re-verify drain.** The directory node re-fetches every entry's
+  `keys_url` daily; unreachable or empty documents mark the entry `stale`
+  (`last_error`), recovery marks it `active` again.
+
+## 14. Org verification ladder (L3, Bifrost)
+
+Per Bifrost BIF-N02, the directory can sign an organization-verification
+artifact after keyless GLEIF LEI verification or an operator-only registry
+attestation. Existing assurance values remain valid; ranks reconcile as
+`self_asserted:0 < domain_verified:1 < idp_verified:2 < lei_verified:3 =
+legal_entity_verified:3 < registry_verified:4`. Unknown values fail closed.
+
+- **LEI flow.** An owner/admin on a verified member node posts
+  `/v1/admin/network/verification/lei` with `{lei, legal_name}`. The node
+  obtains a directory challenge and signs
+  `bifrost-directory-lei-request+jws` (`nonce`, `domain`, `lei`,
+  `legal_name`, five-minute `exp`). The directory verifies the JWS using the
+  registered node keys, checks the single-use nonce, and performs a bounded
+  GLEIF lookup outside the write transaction. An active entity, allowed
+  registration status, and normalized legal-name or `otherNames` match are
+  required.
+- **`bifrost-org-verification+jws`.** The directory signs
+  `{domain, assurance, method, lei?, legal_name, jurisdiction?,
+  registration_number?, source_url?, verified_at, iat, exp}` with its
+  receipt key; `exp` is one year. Reviewer identity is stored in the global
+  database row, never in the JWS. `GET /v1/network/directory/:domain`
+  embeds this JWS only while it is unexpired and reports effective assurance
+  as `domain_verified` after expiry.
+- **Registry attestation.** A directory-tenant owner/admin may post
+  `/v1/admin/network/directory/:domain/registry-attestation` with
+  jurisdiction, registration number, legal name, and an optional HTTPS
+  source URL. The reviewer is the authenticated principal. The matching
+  DELETE route removes the attestation and restores `domain_verified`.
+- **Global state and drain.** Migration 044 adds global
+  `network_org_verifications` (no tenant ids, RLS-free) and extends the
+  counterparty-grant assurance constraint. A daily directory drain removes
+  expired attestations and drops the corresponding directory assurance to
+  `domain_verified`.
+- **Federation.** Peer resolution verifies the outer directory entry and its
+  nested org-verification JWS against the same pinned directory keys. A
+  peer's `org.assurance` credential claim is never trusted above
+  `domain_verified`; only a valid, matching, unexpired directory attestation
+  can raise the effective assurance for Cedar. With directory resolution
+  disabled, no attested assurance is available.
+
+## 15. Revocation monitoring (L3, Bifrost)
+
+Per Bifrost BIF-N03, a tenant's `network_watches` rows record which
+counterparty endpoints the node polls: auto-created inside the existing txs
+at action acceptance (requester keys + delegation status URL and expiry from
+the stored credential), decision acceptance (decider keys_url), buyer packet
+import (vendor keys well-known), and manually via the `ManageNetwork` admin
+API (`GET/POST/DELETE /v1/admin/network/watches`, 500 per tenant, URL rule
+matching the federated fetcher). Re-creation upserts on
+`(tenant_id, watch_key)` and never resets `last_*` baselines.
+
+The monitor drain re-fetches each watch's keys doc (canonicalized sha256 +
+sorted active kid list), `bifrost-delegation-status+jws` verified against
+the just-fetched keys, and the directory entry status — all outside any tx —
+then applies one advisory-locked tenant tx per watch. Transitions enqueue
+`network.counterparty_key_changed` (once per new sha, `{added_kids,
+removed_kids}`), `network.counterparty_revoked` (latched),
+`network.counterparty_suspended` (once per check-day) and
+`network.delegation_expiring` (once per exp, inside a 7-day window) through
+the outbox idempotency keys, fanning out to webhooks and owner/admin
+alert_emails. Fetch failures record `last_error` and keep baselines.
+
+## 16. Policy distribution (L3, Bifrost)
+
+Per Bifrost BIF-N04, a verified publisher trust domain signs versioned
+`bifrost-policy-template+jws` artifacts. `ManageNetwork` publishes a new
+version (`max(version)+1`), lists versions and retires all versions of a
+`template_id`. `GET /.well-known/bifrost-policy-templates?domain=<d>` resolves
+a unique verified `trust_domains.domain` to its tenant; unknown or ambiguous
+domains return `{templates:[]}`. The engine lookup lowercases the requested
+domain and runs as `bif_system`; migration 046 replaces the older broad
+`trust_domains.system_access` policy with SELECT-only access.
+
+A subscriber resolves the publisher and verifies the template JWS outside a
+transaction, then creates a `status='draft'` counterparty grant and upserts a
+FORCE-RLS `policy_subscriptions` row in one tenant transaction. Draft grants
+are ignored by action authorization; activation is an explicit
+`ManageCounterparties` action that sets `expires_at` from `max_ttl_sec` and
+revokes the previous active grant from the same template subscription in the
+same transaction. A new verified version enqueues
+`network.policy_template_updated` and updates `latest_seen_version`; it never
+changes or activates a grant. Network fetches stay in Effects and outside
+transactions.
+
+## 17. Dispute and correction lifecycle (L3, Bifrost)
+
+Any party to a signed record may file a `bifrost-dispute+jws` at the issuer's
+public intake `POST /t/<slug>/v1/disputes`. The dispute claims
+`dispute_id,filer,respondent_url,record_kind,record_sha256,reason_code,
+statement,nonce,iat,exp≤iat+600`; reason codes are
+`inaccurate|outdated|unauthorized|not_executed|other`. The respondent verifies
+the signature against `trustDomainKeysUrl(filer)` or the pinned directory keys,
+runs a party check inside one tx (action: own-copy `action_receipts` +
+`counterparty_domain`; review: `review_packets` + reviewer host; answer:
+`answer_receipts` + reviewer host — the reviewer host is the email domain of
+`reviewers` joined via the session/row reviewer link), then replays
+(dispute_id+sha match → 200, differing sha → `409 dispute_conflict`), caps 50
+non-terminal disputes per filer (`429 dispute_limit`), inserts the `received`
+row and enqueues `network.dispute_received`. Unknown shas and non-party filers
+get the identical `403 dispute_rejected` and no row.
+
+Lifecycle: `open→acknowledged|withdrawn|resolved_upheld|resolved_corrected`,
+`acknowledged→resolved_*|withdrawn`; terminal states are immutable by DB
+trigger. `POST /t/<slug>/v1/disputes/<id>/withdraw` takes a
+`bifrost-dispute-withdrawal+jws`; `GET .../status?filer=<d>` returns a signed
+`bifrost-dispute-status+jws`. Resolving `corrected` signs a
+`bifrost-correction+jws` (`issuer,dispute_id,prior_sha256,prior_kind,summary,
+replacement_sha256?,iat`), appends a `correction` leaf to `receipt_log`, and
+serves it from `GET /t/<slug>/v1/corrections?prior_sha256=`. Original records
+are never modified — supersession is explicit. Filing and corrected resolution
+require a verified trust domain.
+
+`NetworkMonitor` polls `status_url` for filed disputes, verifies the status
+document, and on `resolved_corrected` fetches, verifies, and stores the
+correction (issuer key + `prior_sha256` match + `dispute_id`), updating the
+filed row and enqueueing `network.dispute_updated` in the same tx.
+`@odingard/bifrost-verify` 0.1.3 reports verified corrections as
+`superseded_by` on `verifyBundle` (`--corrections`), `verifyActionChain`, and
+the `./correction` `verifyCorrection` export.
+
+## Versioning and compatibility
+
+- The artifact type strings (`bifrost-review/1`, `bifrost-review-packet+jws`,
+  `bifrost-review-packet-bundle/1`) and the fields they carry are fixed for
+  v1.
+- v1 changes are additive only: new **optional** fields may appear. The
+  verifier tolerates unknown fields — `verifyPacket`/`verifyBundle` parse the
+  payload and read named fields, never rejecting keys they don't know.
+- A breaking change ships as `/2` (new type strings). Nodes and verifiers
+  accept both versions for at least 6 months after a `/2` release.
+- Packets signed before the freeze carry
+  `bifrost-review/1-local-experimental`. That legacy experimental string
+  stays verifiable indefinitely — verifiers accept exactly these two
+  `protocol` values and reject any other (`unsupported_protocol`).
