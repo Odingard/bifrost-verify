@@ -1,6 +1,6 @@
 {
   "name": "@odingard/bifrost-verify",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Offline verification for Bifrost signed receipts, transparency-log bundles, review packets, federated action chains, and W3C credentials.",
   "license": "Apache-2.0",
   "type": "module",
@@ -36,16 +36,28 @@
     "./audit": {
       "types": "./dist/audit.d.ts",
       "default": "./dist/audit.js"
+    },
+    "./correction": {
+      "types": "./dist/correction.d.ts",
+      "default": "./dist/correction.js"
+    },
+    "./field": {
+      "types": "./dist/field.d.ts",
+      "default": "./dist/field.js"
     }
   },
   "bin": {
     "bifrost-verify": "dist/cli.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "npm run build && node --import tsx --test --test-reporter=spec test/receipt-bundle.test.ts test/formats.test.ts test/merkle.test.ts test/cli.test.ts test/buyer.test.ts",
+    "pack:dry-run": "npm pack --dry-run"
   },
   "dependencies": {
     "@noble/curves": "2.2.0",
@@ -54,7 +66,12 @@
     "jose": "6.2.12"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "@types/node": "22.20.4",
+    "eslint": "9.39.1",
+    "globals": "16.4.0",
+    "tsx": "4.20.6",
     "typescript": "5.9.3",
-    "@types/node": "22.20.4"
+    "typescript-eslint": "8.46.4"
   }
 }
