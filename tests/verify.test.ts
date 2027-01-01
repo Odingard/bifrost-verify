@@ -22,6 +22,7 @@ import {
   tamperPayload,
   tamperSignature,
 } from './helpers.js';
+import { correctionFor, ed25519Key, es256Key } from './sign-helpers.js';
 import type { ReceiptBundle, ActionChainExport, AuditAcceptanceBundle } from '../dist/index.js';
 
 const receiptBundle = await loadJson<ReceiptBundle>(join(fixturesDir, 'receipt-bundle.json'));
@@ -325,5 +326,45 @@ describe('truncated inclusion proofs fail', () => {
     const report = await verifyActionChain(chain, { orgKeys: actionOrgKeys, status: actionStatus });
     assert.equal(report.integrity, 'invalid');
     assert.equal(report.failures.some((f: string) => f.includes('log_inclusion')), true);
+  });
+});
+
+describe('forged corrections cannot inject a bundle key', () => {
+  test('injected Ed25519 key re-signed correction does not supersede the live receipt', async () => {
+    const attacker = await ed25519Key();
+    const prior = sha256hex(receiptBundle.receipt);
+    const forged = await correctionFor(prior, attacker);
+    const bundle = clone(receiptBundle);
+    bundle.keys.keys.push(attacker.publicJwk);
+    const report = await verifyBundle(bundle, { corrections: [forged.jws] });
+    assert.equal(report.authenticity, 'valid');
+    assert.equal(report.logged, true);
+    assert.deepEqual(report.failures, []);
+    assert.deepEqual(report.superseded_by, []);
+  });
+
+  test('injected ES256 key re-signed correction does not supersede the live receipt', async () => {
+    const attacker = await es256Key();
+    const prior = sha256hex(receiptBundle.receipt);
+    const forged = await correctionFor(prior, attacker, 'ES256');
+    const bundle = clone(receiptBundle);
+    bundle.keys.keys.push(attacker.publicJwk);
+    const report = await verifyBundle(bundle, { corrections: [forged.jws] });
+    assert.equal(report.authenticity, 'valid');
+    assert.equal(report.logged, true);
+    assert.deepEqual(report.failures, []);
+    assert.deepEqual(report.superseded_by, []);
+  });
+
+  test('independently supplied domain key can still supersede the live receipt', async () => {
+    const rotated = await ed25519Key();
+    const prior = sha256hex(receiptBundle.receipt);
+    const signed = await correctionFor(prior, rotated);
+    const report = await verifyBundle(receiptBundle, {
+      corrections: [signed.jws],
+      domainKeys: [...receiptBundle.keys.keys, rotated.publicJwk],
+    });
+    assert.equal(report.authenticity, 'valid');
+    assert.deepEqual(report.superseded_by, [sha256hex(signed.jws)]);
   });
 });

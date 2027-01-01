@@ -561,14 +561,17 @@ export async function verifyBundle(
       continue;
     }
   }
- // : verified corrections naming this receipt's sha supersede it.
+  // Verified corrections naming this receipt's sha supersede it.
   if (opts?.corrections?.length) {
     const { supersededBy } = await import('./correction.ts');
-    const out = await supersededBy(
-      opts.corrections,
-      { keys: bundle.keys?.keys as Array<JWKish & { kid?: string }> | undefined },
-      sha256hex(jws),
-    );
+    // Trust the key that verified this receipt, plus independently supplied
+    // domain keys. Extra keys stuffed into the unsigned bundle keyset are
+    // not a trust root for corrections.
+    const correctionKeys: Array<JWKish & { kid?: string }> = [
+      key as JWKish & { kid?: string },
+      ...((opts.domainKeys ?? []) as Array<JWKish & { kid?: string }>),
+    ];
+    const out = await supersededBy(opts.corrections, { keys: correctionKeys }, sha256hex(jws));
     report.superseded_by = out.superseded_by;
   }
   return report;

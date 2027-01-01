@@ -30,11 +30,16 @@ export async function verifyCorrection(
     failures.push('typ');
     return report;
   }
+  // Bifrost signs corrections with EdDSA only (receipts.signTyped).
+  if (header.alg !== 'EdDSA') {
+    failures.push('alg');
+    return report;
+  }
   let payload: JsonObject | undefined;
   for (const jwk of keysDoc.keys ?? []) {
     if (header.kid && jwk.kid && jwk.kid !== header.kid) continue;
     try {
-      await compactVerify(jws, await importJWK(jwk as JWK));
+      await compactVerify(jws, await importJWK(jwk as JWK, 'EdDSA'), { algorithms: ['EdDSA'] });
       payload = decodeJwsPayload(jws);
       break;
     } catch {

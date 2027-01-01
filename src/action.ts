@@ -362,10 +362,10 @@ export async function verifyActionChain(
     }
   }
 
- // : a verified correction whose prior_sha256 matches any
-  // artifact's jws_sha256 supersedes that artifact. Corrections are verified
-  // against the chain's own keys (the issuer's bundle keys, or the signing
-  // org's keys for foreign-signed artifacts).
+  // A verified correction whose prior_sha256 matches any artifact's
+  // jws_sha256 supersedes that artifact. Corrections are verified against
+  // independently supplied org keys and the key that verified each artifact,
+  // never against extra keys stuffed into an unsigned bundle keyset.
   let superseded_by: string[] | undefined;
   if (opts.corrections?.length) {
     const { verifyCorrection } = await import('./correction.ts');
@@ -376,14 +376,37 @@ export async function verifyActionChain(
         .filter((a): a is ActionArtifact => a !== null && a !== undefined)
         .map((a) => a.jws_sha256),
     );
-    const bundleKeys = bundles.get('decision')?.keys?.keys ?? bundles.get('execution')?.keys?.keys;
+    const trustedKeys: JsonObject[] = [];
+    const seen = new Set<string>();
+    const addKeys = (keys: JsonObject[] | undefined) => {
+      for (const jwk of keys ?? []) {
+        const id = `${jwk.kid ?? ''}:${jwk.x ?? ''}:${jwk.crv ?? ''}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        trustedKeys.push(jwk);
+      }
+    };
+    for (const keys of Object.values(opts.orgKeys ?? {})) addKeys(keys.keys);
+    for (const { artifact } of artifacts) {
+      try {
+        const header = decodeJwsHeader(artifact.jws);
+        const bundle = bundles.get(
+          (['proposal', 'decision', 'acceptance', 'execution'] as const).find(
+            (kind) => chain[kind]?.jws === artifact.jws,
+          ) ?? 'decision',
+        );
+        const pool = artifact.signer_domain
+          ? opts.orgKeys?.[artifact.signer_domain]?.keys
+          : bundle?.keys?.keys;
+        const signer = (pool ?? []).find((k) => !header.kid || !k.kid || k.kid === header.kid);
+        if (signer) addKeys([signer]);
+      } catch {
+        /* artifact already failed verification */
+      }
+    }
     for (const cjws of opts.corrections) {
       for (const sha of artifactShas) {
-        const keys =
-          (Array.isArray(bundleKeys) ? bundleKeys : opts.orgKeys
-            ? Object.values(opts.orgKeys)[0]?.keys
-            : undefined) ?? [];
-        const report = await verifyCorrection(cjws, { keys }, sha);
+        const report = await verifyCorrection(cjws, { keys: trustedKeys }, sha);
         if (report.valid && report.superseded_by) superseded_by.push(report.superseded_by);
       }
     }

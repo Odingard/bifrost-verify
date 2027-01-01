@@ -78,6 +78,12 @@ test('CLI verifies a live receipt bundle, credential, action chain, and audit ac
   assert.equal(JSON.parse(audit.stdout).logged, true);
 });
 
+test('CLI usage on missing file exits 2', async () => {
+  const result = await runCli([]);
+  assert.equal(result.code, 2);
+  assert.match(result.stderr, /usage: bifrost-verify/);
+});
+
 test('CLI rejects a truncated receipt inclusion proof', async () => {
   const bundle = JSON.parse(await readFile(join(fixturesDir, 'receipt-bundle.json'), 'utf8'));
   bundle.log.audit_path = [];
