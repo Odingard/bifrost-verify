@@ -15,6 +15,7 @@ import {
 } from '../dist/index.js';
 import {
   clone,
+  decodeHeader,
   examplesDir,
   fixturesDir,
   loadJson,
@@ -367,4 +368,85 @@ describe('forged corrections cannot inject a bundle key', () => {
     assert.equal(report.authenticity, 'valid');
     assert.deepEqual(report.superseded_by, [sha256hex(signed.jws)]);
   });
+});
+
+describe('duplicate kid in an unsigned keyset cannot shadow the real signer', () => {
+  async function attackerFor(kid: string) {
+    const attacker = await ed25519Key();
+    return {
+      privateKey: attacker.privateKey,
+      publicJwk: { ...attacker.publicJwk, kid },
+    };
+  }
+
+  for (const place of ['before', 'after'] as const) {
+    test(`receipt duplicate kid ${place} the real key keeps authenticity and rejects a forged correction`, async () => {
+      const kid = String(decodeHeader(receiptBundle.receipt).kid);
+      const attacker = await attackerFor(kid);
+      const forged = await correctionFor(sha256hex(receiptBundle.receipt), {
+        kid,
+        privateKey: attacker.privateKey,
+      });
+      const bundle = clone(receiptBundle);
+      bundle.keys.keys =
+        place === 'before'
+          ? [attacker.publicJwk, ...bundle.keys.keys]
+          : [...bundle.keys.keys, attacker.publicJwk];
+      const report = await verifyBundle(bundle, { corrections: [forged.jws] });
+      assert.equal(report.authenticity, 'valid');
+      assert.equal(report.logged, true);
+      assert.deepEqual(report.failures, []);
+      assert.deepEqual(report.superseded_by, []);
+    });
+
+    test(`action-chain duplicate kid ${place} the real decision key rejects a forged correction`, async () => {
+      const chain = clone(actionChain);
+      assert.ok(chain.decision);
+      const kid = String(decodeHeader(chain.decision.jws).kid);
+      const attacker = await attackerFor(kid);
+      const forged = await correctionFor(chain.decision.jws_sha256, {
+        kid,
+        privateKey: attacker.privateKey,
+      });
+      const decisionBundle = chain.log_bundles.find((item) => item.kind === 'decision');
+      assert.ok(decisionBundle?.keys?.keys);
+      decisionBundle.keys.keys =
+        place === 'before'
+          ? [attacker.publicJwk, ...decisionBundle.keys.keys]
+          : [...decisionBundle.keys.keys, attacker.publicJwk];
+      const report = await verifyActionChain(chain, {
+        orgKeys: actionOrgKeys,
+        status: actionStatus,
+        corrections: [forged.jws],
+      });
+      assert.equal(report.integrity, 'valid');
+      assert.deepEqual(report.failures, []);
+      assert.equal(report.superseded_by?.includes(sha256hex(forged.jws)), false);
+    });
+
+    test(`review packet duplicate kid ${place} the real key still verifies`, async () => {
+      const kid = String(decodeHeader(reviewPacket.jws).kid);
+      const attacker = await attackerFor(kid);
+      const keys =
+        place === 'before'
+          ? [attacker.publicJwk, ...reviewPacket.keys.keys]
+          : [...reviewPacket.keys.keys, attacker.publicJwk];
+      const report = await verifyPacket(reviewPacket.jws, keys);
+      assert.equal(report.authenticity, 'valid');
+      assert.deepEqual(report.failures, []);
+    });
+
+    test(`work verification duplicate kid ${place} the real key still verifies`, async () => {
+      const kid = String(workVerification.keys[0].kid);
+      const attacker = await attackerFor(kid);
+      const injected = { kid, jwk: attacker.publicJwk };
+      const keys =
+        place === 'before'
+          ? [injected, ...workVerification.keys]
+          : [...workVerification.keys, injected];
+      const report = await verifyWorkVerification(workVerification.jws, keys);
+      assert.equal(report.valid, true);
+      assert.deepEqual(report.errors, []);
+    });
+  }
 });

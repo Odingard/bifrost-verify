@@ -66,7 +66,7 @@ async function verifyJws(
   keys: JsonObject[],
   expectedType: string,
   embeddedKey = false,
-): Promise<JsonObject> {
+): Promise<{ payload: JsonObject; key: JsonObject }> {
   const header = decodeJwsHeader(jws);
   if (header.typ !== expectedType) throw new Error('typ');
   const candidates = embeddedKey && header.jwk ? [header.jwk as JsonObject] : keys;
@@ -74,7 +74,7 @@ async function verifyJws(
     if (header.kid && jwk.kid && jwk.kid !== header.kid) continue;
     try {
       await compactVerify(jws, await importJWK(jwk as JWK, String(header.alg ?? 'ES256')));
-      return decodeJwsPayload(jws);
+      return { payload: decodeJwsPayload(jws), key: jwk };
     } catch {
       continue;
     }
@@ -172,11 +172,9 @@ export async function verifyActionChain(
       const domain = String(unverified.org?.domain ?? '');
       const keys = opts.orgKeys?.[domain]?.keys;
       if (!keys) throw new Error('credential_keys_unavailable');
-      delegation = await verifyJws(
-        chain.delegation_credential,
-        keys,
-        'bifrost-delegation+jws',
-      );
+      delegation = (
+        await verifyJws(chain.delegation_credential, keys, 'bifrost-delegation+jws')
+      ).payload;
       const nf = Array.isArray(delegation.chain)
         ? narrowingFailure(delegation.chain as JsonObject[], delegation)
         : 'delegation_chain_invalid';
@@ -195,6 +193,7 @@ export async function verifyActionChain(
     }
   }
 
+  const verifyingKeys: JsonObject[] = [];
   for (const { kind, artifact } of artifacts) {
     let valid = true;
     let failure: string | undefined;
@@ -215,7 +214,9 @@ export async function verifyActionChain(
         execution: 'bifrost-action-execution+jws',
       }[kind];
       if (!keys) throw new Error('signer_keys_unavailable');
-      const payload = await verifyJws(jws, keys, expectedType, kind === 'proposal');
+      const verified = await verifyJws(jws, keys, expectedType, kind === 'proposal');
+      const payload = verified.payload;
+      verifyingKeys.push(verified.key);
       if (kind === 'proposal') proposal = payload;
       if (kind === 'decision') decision = payload;
       const log = bundle.log;
@@ -323,7 +324,7 @@ export async function verifyActionChain(
           try {
             const keys = opts.orgKeys?.[delegation.org?.domain]?.keys;
             if (!keys) throw new Error('status_keys_unavailable');
-            const status = await verifyJws(statusJws, keys, 'bifrost-delegation-status+jws');
+            const status = (await verifyJws(statusJws, keys, 'bifrost-delegation-status+jws')).payload;
             if (status.delegation_id !== delegation.delegation_id) throw new Error('status_delegation_mismatch');
             if (status.revoked && typeof status.revoked_at === 'number') {
               if (status.revoked_at > Number(decision.iat)) failures.push(`revoked_after:${status.revoked_at}`);
@@ -387,23 +388,7 @@ export async function verifyActionChain(
       }
     };
     for (const keys of Object.values(opts.orgKeys ?? {})) addKeys(keys.keys);
-    for (const { artifact } of artifacts) {
-      try {
-        const header = decodeJwsHeader(artifact.jws);
-        const bundle = bundles.get(
-          (['proposal', 'decision', 'acceptance', 'execution'] as const).find(
-            (kind) => chain[kind]?.jws === artifact.jws,
-          ) ?? 'decision',
-        );
-        const pool = artifact.signer_domain
-          ? opts.orgKeys?.[artifact.signer_domain]?.keys
-          : bundle?.keys?.keys;
-        const signer = (pool ?? []).find((k) => !header.kid || !k.kid || k.kid === header.kid);
-        if (signer) addKeys([signer]);
-      } catch {
-        /* artifact already failed verification */
-      }
-    }
+    addKeys(verifyingKeys);
     for (const cjws of opts.corrections) {
       for (const sha of artifactShas) {
         const report = await verifyCorrection(cjws, { keys: trustedKeys }, sha);

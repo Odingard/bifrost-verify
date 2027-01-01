@@ -326,21 +326,31 @@ export async function verifyBundle(
     failures.push('authenticity');
     return report;
   }
-  const key = bundle.keys?.keys?.find((k) => k.kid === header.kid);
+  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-receipt+jws') {
+    failures.push('authenticity');
+    return report;
+  }
+  // Bind to the key that actually verifies the signature. A duplicate kid
+  // earlier in the unsigned bundle keyset must not shadow the real signer.
+  let key: (JWK & { kid: string; status?: string }) | undefined;
+  for (const candidate of bundle.keys?.keys ?? []) {
+    if (candidate.kid !== header.kid) continue;
+    try {
+      payloadText = await verifyEd25519Jws(jws, candidate);
+      payload = JSON.parse(payloadText);
+      if (canonicalize(payload) !== payloadText) throw new Error('uncanonical');
+      key = candidate;
+      break;
+    } catch {
+      continue;
+    }
+  }
   report.key_status = key?.status ?? 'unknown';
-  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-receipt+jws' || !key) {
+  if (!key) {
     failures.push('authenticity');
     return report;
   }
-  try {
-    payloadText = await verifyEd25519Jws(jws, key);
-    payload = JSON.parse(payloadText);
-    if (canonicalize(payload) !== payloadText) throw new Error('uncanonical');
-    report.authenticity = 'valid';
-  } catch {
-    failures.push('authenticity');
-    return report;
-  }
+  report.authenticity = 'valid';
   report.derivation = payload!.assurance?.derivation ?? null;
   report.computation = payload!.assurance?.computation ?? null;
   report.purpose = payload!.purpose ?? null;
@@ -679,25 +689,37 @@ export async function verifyPacket(
     failures.push('authenticity');
     return report;
   }
-  const key = keys.find((k) => k.kid === header.kid);
-  report.key_status = key?.status ?? 'unknown';
-  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-review-packet+jws' || !key) {
+  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-review-packet+jws') {
     failures.push('authenticity');
     return report;
   }
-  try {
-    const text = await verifyEd25519Jws(jws, key);
-    const parsed = JSON.parse(text);
-    if (canonicalize(parsed) !== text) throw new Error('uncanonical');
-    report.payload = parsed;
-    if (!REVIEW_PACKET_PROTOCOLS.has(parsed.protocol)) {
-      failures.push('unsupported_protocol');
-      return report;
+  // Bind to the key that actually verifies the signature. A duplicate kid
+  // earlier in the supplied key list must not shadow the real signer.
+  let key: (JWK & { kid: string; status?: string }) | undefined;
+  let parsed: Record<string, any> | undefined;
+  for (const candidate of keys) {
+    if (candidate.kid !== header.kid) continue;
+    try {
+      const text = await verifyEd25519Jws(jws, candidate);
+      parsed = JSON.parse(text);
+      if (canonicalize(parsed) !== text) throw new Error('uncanonical');
+      key = candidate;
+      break;
+    } catch {
+      continue;
     }
-    report.authenticity = 'valid';
-  } catch {
-    failures.push('authenticity');
   }
+  report.key_status = key?.status ?? 'unknown';
+  if (!key || !parsed) {
+    failures.push('authenticity');
+    return report;
+  }
+  report.payload = parsed;
+  if (!REVIEW_PACKET_PROTOCOLS.has(parsed.protocol)) {
+    failures.push('unsupported_protocol');
+    return report;
+  }
+  report.authenticity = 'valid';
   return report;
 }
 

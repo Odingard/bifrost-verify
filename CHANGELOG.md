@@ -33,6 +33,9 @@ Synced with the current Bifrost verifier export.
 - Correction verification pins `alg: EdDSA` and trusts only the receipt
   signing key and independently supplied domain keys. Extra keys stuffed
   into an unsigned bundle keyset cannot forge `superseded_by`.
+- Receipt, packet, work, and action verification bind to the key that
+  actually verified the artifact. A duplicate kid inserted before or after
+  the real signer cannot shadow that key or forge a correction.
 
 ### Supported formats
 
