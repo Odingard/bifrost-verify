@@ -29,8 +29,9 @@ Synced with the current Bifrost verifier export (`packages/verify` on
 
 - CLI shebang remains `#!/usr/bin/env node` (exporter rewrites the
   internal `tsx` shebang).
-- Engines: Node.js `>=20` (was `>=22`) so the documented CI matrix is
-  supported.
+- Engines: Node.js `>=20.19.0` (was `>=22`) so the Node 20 CI matrix is
+  supported without advertising patches that `@noble/curves` / `@noble/hashes`
+  reject.
 - README states exactly what a valid result proves (integrity and signer
   key) and what it does not (that the answer is true, or who the issuer is
   without independent key recognition).

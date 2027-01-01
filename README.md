@@ -205,7 +205,7 @@ The bundle, packet, and credential formats are described in
 
 ## Requirements
 
-Node.js >= 20. No build step needed — this package ships compiled ESM in
+Node.js >= 20.19. No build step needed — this package ships compiled ESM in
 `dist/` with TypeScript declarations.
 
 ## License
