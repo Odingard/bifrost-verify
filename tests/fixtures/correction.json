@@ -1,0 +1,16 @@
+{
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6IjI1N2E4NTdjLWI5YjktNGYyNC05MTVlLTIwMmQ4ZGZmZTgxNSIsInR5cCI6ImJpZnJvc3QtY29ycmVjdGlvbitqd3MifQ.eyJkaXNwdXRlX2lkIjoiZTg5MGM0ZDMtNTU5Yy00MWM5LTliNDQtZThhZTE4M2MzOTczIiwiaWF0IjoxNzk4ODMyNTgyLCJpc3N1ZXIiOiIxMjcuMC4wLjE6NDQ1NTciLCJwcmlvcl9raW5kIjoiYWN0aW9uIiwicHJpb3Jfc2hhMjU2IjoiZDljMTVlOTlhODg4NTBjM2Y0MDQyNzliOThiZmRmZTFmZjhmMjYzNWEyOWYwYTIxNTdmZGFiODZmN2Q3MzhhOSIsInJlcGxhY2VtZW50X3NoYTI1NiI6ImZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiLCJzdW1tYXJ5IjoicmVjb3JkIHN1cGVyc2VkZWQg4oCUIGNvcnJlY3QgZGVjaXNpb24gcmUtaXNzdWVkIn0.-2AywbIgGKjeyabPvFnHG9H2fuMGGwpdE1rwfX2hA7C7bS8hUvmwok37Ioj2fnKX7HK-Zvum4tCyd1RC-nG2Dw",
+  "prior_sha256": "d9c15e99a88850c3f404279b98bfdfe1ff8f2635a29f0a2157fdab86f7d738a9",
+  "keys": {
+    "keys": [
+      {
+        "x": "6qrfbDtA7HmTBxsL3u7PFlGW2Tf65CYTczn_j2AWf7Y",
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "kid": "257a857c-b9b9-4f24-915e-202d8dffe815",
+        "alg": "EdDSA",
+        "use": "sig"
+      }
+    ]
+  }
+}

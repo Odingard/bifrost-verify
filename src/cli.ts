@@ -73,9 +73,13 @@ if (args[0] === 'action') {
       if (delegationId) status[delegationId] = raw;
     }
   }
+  const cIdx = args.indexOf('--corrections');
+  const corrections =
+    cIdx >= 0 ? (JSON.parse(await readFile(args[cIdx + 1], 'utf8')) as string[]) : undefined;
   const report = await verifyActionChain(chain, {
     orgKeys,
     ...(Object.keys(status).length ? { status } : {}),
+    ...(corrections ? { corrections } : {}),
   });
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
   process.exit(report.failures.length === 0 && report.integrity === 'valid' ? 0 : 1);
@@ -133,7 +137,7 @@ if (!file || (dkIdx >= 0 && !args[dkIdx + 1])) {
   process.stderr.write(
     'usage: bifrost-verify <bundle.json> [--domain-keys <file>] [--fetch-domain] ' +
       '[--root <jwk.json>] [--witness <vkey>]... [--witness-quorum <n>] ' +
-      '[--btc-header <height>:<hex>] [--check-bitcoin]\n' +
+      '[--btc-header <height>:<hex>] [--check-bitcoin] [--corrections <file.json>]\n' +
       '       bifrost-verify credential <vc.json> [--did-doc <file>] [--fetch-did]\n',
   );
   process.exit(2);
@@ -168,9 +172,13 @@ for (const h of btcHeaders) {
   const [height, hex] = h.split(':');
   headers[Number(height)] = hex;
 }
+const corrIdx = args.indexOf('--corrections');
+const corrections =
+  corrIdx >= 0 ? (JSON.parse(await readFile(args[corrIdx + 1], 'utf8')) as string[]) : undefined;
 const report = await verifyBundle(bundle, {
   domainKeys,
   domainRoots,
+  ...(corrections ? { corrections } : {}),
   pinnedRoots,
   witnesses: witnesses.length ? witnesses : undefined,
   witnessQuorum: quorumArg >= 0 ? Number(args[quorumArg + 1]) : undefined,

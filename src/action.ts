@@ -45,7 +45,14 @@ export type ActionChainReport = {
   integrity: 'valid' | 'invalid';
   authority: 'valid' | 'invalid' | 'unknown';
   authorization: 'permit' | 'deny' | 'unknown';
+ /** : only set when the decision's policy is mandate@1.
+   * 'within_rule' = the embedded rule covers the envelope; cap compliance
+   * depends on node state and is not asserted. */
+  mandate?: 'within_rule' | 'outside_rule';
   execution: 'reported' | 'none' | 'invalid';
+ /** : verified corrections superseding any artifact's
+   * jws_sha256 (correction jws_sha256 values). Only when opts.corrections. */
+  superseded_by?: string[];
   failures: string[];
   details: {
     delegation?: JsonObject;
@@ -59,7 +66,7 @@ async function verifyJws(
   keys: JsonObject[],
   expectedType: string,
   embeddedKey = false,
-): Promise<JsonObject> {
+): Promise<{ payload: JsonObject; key: JsonObject }> {
   const header = decodeJwsHeader(jws);
   if (header.typ !== expectedType) throw new Error('typ');
   const candidates = embeddedKey && header.jwk ? [header.jwk as JsonObject] : keys;
@@ -67,7 +74,7 @@ async function verifyJws(
     if (header.kid && jwk.kid && jwk.kid !== header.kid) continue;
     try {
       await compactVerify(jws, await importJWK(jwk as JWK, String(header.alg ?? 'ES256')));
-      return decodeJwsPayload(jws);
+      return { payload: decodeJwsPayload(jws), key: jwk };
     } catch {
       continue;
     }
@@ -134,6 +141,7 @@ export async function verifyActionChain(
   opts: {
     orgKeys?: Record<string, { keys: JsonObject[] }>;
     status?: Record<string, string>;
+    corrections?: string[];
   } = {},
 ): Promise<ActionChainReport> {
   const failures: string[] = [];
@@ -146,6 +154,7 @@ export async function verifyActionChain(
   let integrity: 'valid' | 'invalid' = 'valid';
   let authority: ActionChainReport['authority'] = 'unknown';
   let authorization: ActionChainReport['authorization'] = 'unknown';
+  let mandate: ActionChainReport['mandate'];
   let execution: ActionChainReport['execution'] = 'none';
   let delegation: JsonObject | undefined;
   let decision: JsonObject | undefined;
@@ -163,11 +172,9 @@ export async function verifyActionChain(
       const domain = String(unverified.org?.domain ?? '');
       const keys = opts.orgKeys?.[domain]?.keys;
       if (!keys) throw new Error('credential_keys_unavailable');
-      delegation = await verifyJws(
-        chain.delegation_credential,
-        keys,
-        'bifrost-delegation+jws',
-      );
+      delegation = (
+        await verifyJws(chain.delegation_credential, keys, 'bifrost-delegation+jws')
+      ).payload;
       const nf = Array.isArray(delegation.chain)
         ? narrowingFailure(delegation.chain as JsonObject[], delegation)
         : 'delegation_chain_invalid';
@@ -186,6 +193,7 @@ export async function verifyActionChain(
     }
   }
 
+  const verifyingKeys: JsonObject[] = [];
   for (const { kind, artifact } of artifacts) {
     let valid = true;
     let failure: string | undefined;
@@ -206,7 +214,9 @@ export async function verifyActionChain(
         execution: 'bifrost-action-execution+jws',
       }[kind];
       if (!keys) throw new Error('signer_keys_unavailable');
-      const payload = await verifyJws(jws, keys, expectedType, kind === 'proposal');
+      const verified = await verifyJws(jws, keys, expectedType, kind === 'proposal');
+      const payload = verified.payload;
+      verifyingKeys.push(verified.key);
       if (kind === 'proposal') proposal = payload;
       if (kind === 'decision') decision = payload;
       const log = bundle.log;
@@ -256,6 +266,36 @@ export async function verifyActionChain(
       if (integrity === 'valid') {
         const auth = decision.claims?.authorization;
         authorization = auth?.verdict === 'permit' ? 'permit' : auth?.verdict === 'deny' ? 'deny' : 'unknown';
+ // (): a mandate@1 permit embeds the matched
+        // rule — check it covers the envelope's action_type, purpose and
+        // per_action limits. Window-cap compliance depends on node state
+        // the export doesn't carry, so this never claims more than
+        // 'within_rule'.
+        if (auth?.policy === 'mandate@1') {
+          const rule = auth.rule as JsonObject | undefined;
+          const withinRule = (() => {
+            if (!rule) return false;
+            if (
+              !Array.isArray(rule.action_types) ||
+              !rule.action_types.includes(envelope.action_type)
+            )
+              return false;
+            if (
+              Array.isArray(rule.purpose_codes) &&
+              rule.purpose_codes.length > 0 &&
+              !rule.purpose_codes.includes(envelope.purpose)
+            )
+              return false;
+            const limits = (rule.per_action ?? {}) as Record<string, number>;
+            const params = (envelope.parameters ?? {}) as Record<string, unknown>;
+            for (const [key, max] of Object.entries(limits)) {
+              const value = params[key];
+              if (typeof value !== 'number' || value > max) return false;
+            }
+            return true;
+          })();
+          mandate = withinRule ? 'within_rule' : 'outside_rule';
+        }
         if (chain.request.verdict && chain.request.verdict !== authorization) {
           integrity = 'invalid';
           failures.push('verdict_mismatch');
@@ -284,7 +324,7 @@ export async function verifyActionChain(
           try {
             const keys = opts.orgKeys?.[delegation.org?.domain]?.keys;
             if (!keys) throw new Error('status_keys_unavailable');
-            const status = await verifyJws(statusJws, keys, 'bifrost-delegation-status+jws');
+            const status = (await verifyJws(statusJws, keys, 'bifrost-delegation-status+jws')).payload;
             if (status.delegation_id !== delegation.delegation_id) throw new Error('status_delegation_mismatch');
             if (status.revoked && typeof status.revoked_at === 'number') {
               if (status.revoked_at > Number(decision.iat)) failures.push(`revoked_after:${status.revoked_at}`);
@@ -323,11 +363,47 @@ export async function verifyActionChain(
     }
   }
 
+  // A verified correction whose prior_sha256 matches any artifact's
+  // jws_sha256 supersedes that artifact. Corrections are verified against
+  // independently supplied org keys and the key that verified each artifact,
+  // never against extra keys stuffed into an unsigned bundle keyset.
+  let superseded_by: string[] | undefined;
+  if (opts.corrections?.length) {
+    const { verifyCorrection } = await import('./correction.ts');
+    superseded_by = [];
+    const artifactShas = new Set(
+      ['proposal', 'decision', 'acceptance', 'execution']
+        .map((k) => chain[k as 'proposal'])
+        .filter((a): a is ActionArtifact => a !== null && a !== undefined)
+        .map((a) => a.jws_sha256),
+    );
+    const trustedKeys: JsonObject[] = [];
+    const seen = new Set<string>();
+    const addKeys = (keys: JsonObject[] | undefined) => {
+      for (const jwk of keys ?? []) {
+        const id = `${jwk.kid ?? ''}:${jwk.x ?? ''}:${jwk.crv ?? ''}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        trustedKeys.push(jwk);
+      }
+    };
+    for (const keys of Object.values(opts.orgKeys ?? {})) addKeys(keys.keys);
+    addKeys(verifyingKeys);
+    for (const cjws of opts.corrections) {
+      for (const sha of artifactShas) {
+        const report = await verifyCorrection(cjws, { keys: trustedKeys }, sha);
+        if (report.valid && report.superseded_by) superseded_by.push(report.superseded_by);
+      }
+    }
+  }
+
   return {
     integrity,
     authority,
     authorization,
+    ...(mandate ? { mandate } : {}),
     execution,
+    ...(superseded_by ? { superseded_by } : {}),
     failures,
     details: { ...(delegation ? { delegation } : {}), ...(decision ? { decision } : {}), receipts: receiptResults },
   };

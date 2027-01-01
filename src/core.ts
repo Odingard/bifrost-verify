@@ -43,7 +43,7 @@ export function mth(leaves: Uint8Array[]): Uint8Array {
 
 /** Bifrost log leaf input: JCS {v:1, kind, kid, receipt_sha256}. */
 export const logLeafInput = (
-  kind: 'answer' | 'review' | 'action' | 'audit_acceptance',
+  kind: 'answer' | 'review' | 'action' | 'audit_acceptance' | 'correction' | 'mandate',
   kid: string,
   receiptSha256: string,
 ) =>
@@ -263,6 +263,12 @@ export type BundleReport = {
    * request when the receipt was issued. Null on older receipts. */
   purpose: { code: string; label: string } | null;
   agreement: { nda_id: string; version: number; sha256: string } | null;
+ /** (E6): the signed computation claim when derivation is
+   * 'computed' — method, definition hash, source version, disclosed/withheld. */
+  computation: Record<string, unknown> | null;
+ /** : verified corrections that supersede this receipt
+   * (correction jws_sha256 values). Present only when corrections were given. */
+  superseded_by?: string[];
   failures: string[];
 };
 
@@ -281,6 +287,9 @@ export type VerifyBundleOpts = {
   btcHeaders?: Record<number, string>;
   /** --check-bitcoin online fetch of block hash+header. */
   checkBitcoin?: (height: number) => Promise<{ hash: string; header: string } | null>;
+  /** --corrections: candidate `bifrost-correction+jws` JWSs; each verified one
+   * whose prior_sha256 equals the receipt sha lands in report.superseded_by. */
+  corrections?: string[];
 };
 export async function verifyBundle(
   bundle: ReceiptBundle,
@@ -300,6 +309,7 @@ export async function verifyBundle(
     anchored: null,
     purpose: null,
     agreement: null,
+    computation: null,
     failures,
   };
   if (bundle.format !== 'bifrost-receipt-bundle/1') {
@@ -316,22 +326,33 @@ export async function verifyBundle(
     failures.push('authenticity');
     return report;
   }
-  const key = bundle.keys?.keys?.find((k) => k.kid === header.kid);
+  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-receipt+jws') {
+    failures.push('authenticity');
+    return report;
+  }
+  // Bind to the key that actually verifies the signature. A duplicate kid
+  // earlier in the unsigned bundle keyset must not shadow the real signer.
+  let key: (JWK & { kid: string; status?: string }) | undefined;
+  for (const candidate of bundle.keys?.keys ?? []) {
+    if (candidate.kid !== header.kid) continue;
+    try {
+      payloadText = await verifyEd25519Jws(jws, candidate);
+      payload = JSON.parse(payloadText);
+      if (canonicalize(payload) !== payloadText) throw new Error('uncanonical');
+      key = candidate;
+      break;
+    } catch {
+      continue;
+    }
+  }
   report.key_status = key?.status ?? 'unknown';
-  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-receipt+jws' || !key) {
+  if (!key) {
     failures.push('authenticity');
     return report;
   }
-  try {
-    payloadText = await verifyEd25519Jws(jws, key);
-    payload = JSON.parse(payloadText);
-    if (canonicalize(payload) !== payloadText) throw new Error('uncanonical');
-    report.authenticity = 'valid';
-  } catch {
-    failures.push('authenticity');
-    return report;
-  }
+  report.authenticity = 'valid';
   report.derivation = payload!.assurance?.derivation ?? null;
+  report.computation = payload!.assurance?.computation ?? null;
   report.purpose = payload!.purpose ?? null;
   report.agreement = payload!.agreement ?? null;
   // Evidence integrity: recompute the citation merkle root and compare with the
@@ -550,6 +571,19 @@ export async function verifyBundle(
       continue;
     }
   }
+  // Verified corrections naming this receipt's sha supersede it.
+  if (opts?.corrections?.length) {
+    const { supersededBy } = await import('./correction.ts');
+    // Trust the key that verified this receipt, plus independently supplied
+    // domain keys. Extra keys stuffed into the unsigned bundle keyset are
+    // not a trust root for corrections.
+    const correctionKeys: Array<JWKish & { kid?: string }> = [
+      key as JWKish & { kid?: string },
+      ...((opts.domainKeys ?? []) as Array<JWKish & { kid?: string }>),
+    ];
+    const out = await supersededBy(opts.corrections, { keys: correctionKeys }, sha256hex(jws));
+    report.superseded_by = out.superseded_by;
+  }
   return report;
 }
 // helpers ---------------------------------------------------------
@@ -621,6 +655,14 @@ function base64urlBytes(s: string): Uint8Array {
 }
 
 // --- Review-packet verification ---------------------------------------------
+// The v1 exchange contract is frozen at bifrost-review/1; packets signed
+// before the freeze carry the legacy experimental string. Both verify; any
+// other protocol value is rejected. Kept in sync with the kernel's
+// ACCEPTED_REVIEW_PROTOCOLS (tests assert this — verify can't import kernel).
+export const REVIEW_PACKET_PROTOCOLS: ReadonlySet<string> = new Set([
+  'bifrost-review/1',
+  'bifrost-review/1-local-experimental',
+]);
 export type PacketReport = {
   authenticity: 'valid' | 'invalid';
   key_status: string;
@@ -647,21 +689,37 @@ export async function verifyPacket(
     failures.push('authenticity');
     return report;
   }
-  const key = keys.find((k) => k.kid === header.kid);
-  report.key_status = key?.status ?? 'unknown';
-  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-review-packet+jws' || !key) {
+  if (header.alg !== 'EdDSA' || header.typ !== 'bifrost-review-packet+jws') {
     failures.push('authenticity');
     return report;
   }
-  try {
-    const text = await verifyEd25519Jws(jws, key);
-    const parsed = JSON.parse(text);
-    if (canonicalize(parsed) !== text) throw new Error('uncanonical');
-    report.payload = parsed;
-    report.authenticity = 'valid';
-  } catch {
-    failures.push('authenticity');
+  // Bind to the key that actually verifies the signature. A duplicate kid
+  // earlier in the supplied key list must not shadow the real signer.
+  let key: (JWK & { kid: string; status?: string }) | undefined;
+  let parsed: Record<string, any> | undefined;
+  for (const candidate of keys) {
+    if (candidate.kid !== header.kid) continue;
+    try {
+      const text = await verifyEd25519Jws(jws, candidate);
+      parsed = JSON.parse(text);
+      if (canonicalize(parsed) !== text) throw new Error('uncanonical');
+      key = candidate;
+      break;
+    } catch {
+      continue;
+    }
   }
+  report.key_status = key?.status ?? 'unknown';
+  if (!key || !parsed) {
+    failures.push('authenticity');
+    return report;
+  }
+  report.payload = parsed;
+  if (!REVIEW_PACKET_PROTOCOLS.has(parsed.protocol)) {
+    failures.push('unsupported_protocol');
+    return report;
+  }
+  report.authenticity = 'valid';
   return report;
 }
 
