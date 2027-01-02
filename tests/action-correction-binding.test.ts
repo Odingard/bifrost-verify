@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { calculateJwkThumbprint, exportJWK, generateKeyPair, type JWK } from 'jose';
 import {
   decodeJwsHeader,
@@ -12,7 +13,12 @@ import {
   verifyActionChain,
   type ActionChainExport,
 } from '../dist/index.js';
+import { fixturesDir, loadJson, rewriteHeader } from './helpers.js';
 import { canonicalize, correctionFor, ed25519Key, es256Key, signJws, type EdKey } from './sign-helpers.js';
+
+const liveActionChain = await loadJson<ActionChainExport>(join(fixturesDir, 'action-chain.json'));
+const liveActionOrgKeys = await loadJson(join(fixturesDir, 'action-org-keys.json'));
+const liveActionStatus = await loadJson<Record<string, string>>(join(fixturesDir, 'action-status.json'));
 
 async function logBundle(kind: string, jws: string, receiptKey: EdKey, logKey: EdKey, logPub: JWK) {
   const header = decodeJwsHeader(jws);
@@ -162,6 +168,18 @@ function assertDoesNotSupersede(
   assert.equal(superseded, false);
 }
 
+test('live Bifrost action-chain fixture still verifies as known-good', async () => {
+  const report = await verifyActionChain(liveActionChain, {
+    orgKeys: liveActionOrgKeys,
+    status: liveActionStatus,
+  });
+  assert.equal(report.integrity, 'valid');
+  assert.equal(report.authority, 'valid');
+  assert.equal(report.authorization, 'permit');
+  assert.equal(report.execution, 'reported');
+  assert.deepEqual(report.failures, []);
+});
+
 test('forged acceptance signed by key A cannot supersede a decision signed by issuer D', async () => {
   const attacker = await ed25519Key('attacker-kid');
   const { chain, receipt } = await signedActionChain({ attackerAcceptance: attacker });
@@ -190,6 +208,17 @@ test('proposal embedded jwk cannot correct the decision', async () => {
   const honest = await correctionFor(decisionSha, receipt);
   const ok = await verifyActionChain(chain, { corrections: [honest.jws] });
   assert.equal(ok.superseded_by?.includes(sha256hex(honest.jws)), true);
+});
+
+test("a proposal's own key can still correct its own proposal sha", async () => {
+  const { chain, proposalKey } = await signedActionChain({ eddsaProposal: true });
+  assert.ok(proposalKey);
+  const baseline = await verifyActionChain(chain);
+  assert.equal(baseline.integrity, 'valid', baseline.failures.join(','));
+  const own = await correctionFor(chain.proposal!.jws_sha256, proposalKey);
+  const report = await verifyActionChain(chain, { corrections: [own.jws] });
+  assert.equal(report.integrity, 'valid', report.failures.join(','));
+  assert.equal(report.superseded_by?.includes(sha256hex(own.jws)), true);
 });
 
 test('duplicate kid on the decision keyset cannot forge a correction', async () => {
@@ -228,6 +257,16 @@ test('ES256 / alg-confusion correction cannot supersede an EdDSA decision', asyn
   const report = await verifyActionChain(chain, { corrections: [forged.jws] });
   assert.equal(report.integrity, 'valid', report.failures.join(','));
   assertDoesNotSupersede(report, forged.jws);
+});
+
+test('header-rewritten ES256 correction does not supersede an EdDSA decision', async () => {
+  const { chain, receipt } = await signedActionChain();
+  const honest = await correctionFor(chain.decision!.jws_sha256, receipt);
+  const rewritten = rewriteHeader(honest.jws, { alg: 'ES256' });
+  const report = await verifyActionChain(chain, { corrections: [rewritten] });
+  assert.equal(report.integrity, 'valid', report.failures.join(','));
+  assert.equal(report.superseded_by?.includes(sha256hex(rewritten)), false);
+  assert.equal(report.superseded_by?.includes(sha256hex(honest.jws)), false);
 });
 
 test('ES256 decision header is rejected under EdDSA pin', async () => {

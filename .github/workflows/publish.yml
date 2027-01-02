@@ -8,6 +8,7 @@ on:
 jobs:
   publish:
     name: Publish @odingard/bifrost-verify with provenance
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
