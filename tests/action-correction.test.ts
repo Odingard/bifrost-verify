@@ -271,6 +271,18 @@ describe('action-chain correction trust is bound per artifact', () => {
     assert.equal(ok.superseded_by?.includes(sha256hex(honest.jws)), true);
   });
 
+  test('a decision correction still supersedes when the decision log proof fails', async () => {
+    const { chain, receipt } = await signedActionChain();
+    const decision = chain.log_bundles.find((item) => item.kind === 'decision')!;
+    assert.ok(decision.log);
+    decision.log.audit_path = ['00'.repeat(32)];
+    const honest = await correctionFor(chain.decision!.jws_sha256, receipt);
+    const report = await verifyActionChain(chain, { corrections: [honest.jws] });
+    assert.equal(report.integrity, 'invalid');
+    assert.equal(report.failures.some((f) => f.includes('log_inclusion')), true);
+    assert.equal(report.superseded_by?.includes(sha256hex(honest.jws)), true);
+  });
+
   test('caller-supplied orgKeys can still supersede the decision', async () => {
     const { chain } = await signedActionChain();
     const rotated = await ed25519Key();

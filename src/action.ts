@@ -227,6 +227,9 @@ export async function verifyActionChain(
         kind === 'proposal' ? ['ES256', 'EdDSA'] : ['EdDSA'],
       );
       const payload = verified.payload;
+      // Bind correction trust to the key that verified the signature even if
+      // a later log check fails. The artifact hash is already matched above.
+      verifyingKeyBySha.set(artifact.jws_sha256, verified.key);
       if (kind === 'proposal') proposal = payload;
       if (kind === 'decision') decision = payload;
       const log = bundle.log;
@@ -245,7 +248,6 @@ export async function verifyActionChain(
         )
       )
         throw new Error('log_inclusion_invalid');
-      verifyingKeyBySha.set(artifact.jws_sha256, verified.key);
     } catch (error) {
       valid = false;
       failure = error instanceof Error ? error.message : 'receipt_invalid';
