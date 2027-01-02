@@ -38,7 +38,8 @@ independently — no Bifrost account, no network calls unless you ask for them.
 - **Audit acceptances** — `bifrost-audit-acceptance-bundle/1` with
   `typ: bifrost-audit-acceptance+jws`.
 - **Corrections** — `typ: bifrost-correction+jws`, matched to a prior
-  artifact hash.
+  artifact hash. A correction is trusted only under the key that verified
+  that artifact, or under independently supplied org/domain keys.
 - **Work verifications** — `typ: bifrost-work-verification+jws` /
   `bifrost-work-verification/1`, with each capture signed by the enrolled
   device key (`ES256`, `bifrost-field-capture/1`).
@@ -146,6 +147,11 @@ The report separates these claims:
   (`within_rule` / `outside_rule`).
 - `execution` — `reported` means the deciding org *reported* that the action
   ran; it is not independent confirmation that it did.
+- `superseded_by` — present when `--corrections` / `corrections` is supplied.
+  A correction of artifact X is accepted only if it is signed by the key
+  that verified X, or by a caller-supplied org key. A key that verified a
+  different artifact, including a proposal's embedded `jwk`, cannot
+  supersede X.
 
 ```ts
 import { verifyActionChain } from '@odingard/bifrost-verify';

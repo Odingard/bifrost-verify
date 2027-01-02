@@ -59,6 +59,27 @@ export async function verifyCorrection(
   return report;
 }
 
+/** Keys that may authenticate a correction of one artifact: the key that
+ * verified that artifact, plus independently supplied org/domain keys.
+ * Keys that verified other artifacts must not be included. */
+export function correctionTrustKeys(
+  artifactKey: JsonObject | undefined,
+  independentKeys?: JsonObject[],
+): Array<JWKish & { kid?: string }> {
+  const out: Array<JWKish & { kid?: string }> = [];
+  const seen = new Set<string>();
+  const add = (jwk: JsonObject | undefined) => {
+    if (!jwk) return;
+    const id = `${jwk.kid ?? ''}:${jwk.x ?? ''}:${jwk.crv ?? ''}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    out.push(jwk as JWKish & { kid?: string });
+  };
+  add(artifactKey);
+  for (const jwk of independentKeys ?? []) add(jwk);
+  return out;
+}
+
 /** Apply a set of candidate correction JWSs to a record sha against a keys
  * doc — returns the sha256 of each correction that verifies. */
 export async function supersededBy(

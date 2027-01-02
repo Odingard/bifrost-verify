@@ -1,0 +1,39 @@
+name: Publish → npm (provenance)
+
+# Publishes @odingard/bifrost-verify to npm with SLSA provenance on a GitHub Release.
+# Provenance requires a PUBLIC source repo — this package is that source.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # SLSA provenance attestation (OIDC)
+
+jobs:
+  publish:
+    name: Publish @odingard/bifrost-verify with provenance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Publish to npm with provenance
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

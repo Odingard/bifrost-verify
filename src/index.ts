@@ -104,7 +104,7 @@ export { fetchDomainDoc } from './core.ts';
 export type { VerifyBundleOpts } from './core.ts';
 export { verifyActionChain } from './action.ts';
 export type { ActionChainExport, ActionChainReport } from './action.ts';
-export { verifyCorrection, supersededBy } from './correction.ts';
+export { verifyCorrection, supersededBy, correctionTrustKeys } from './correction.ts';
 export type { CorrectionReport } from './correction.ts';
 export { verifyAuditAcceptance } from './audit.ts';
 export { verifyWorkVerification } from './field.ts';

@@ -36,6 +36,15 @@ Synced with the current Bifrost verifier export.
 - Receipt, packet, work, and action verification bind to the key that
   actually verified the artifact. A duplicate kid inserted before or after
   the real signer cannot shadow that key or forge a correction.
+- Action-chain correction trust is bound per artifact. A correction whose
+  `prior_sha256` is X is accepted only under the key that verified X, or
+  under caller-supplied org keys. Keys that verified other artifacts —
+  including a forged acceptance or a proposal's embedded `jwk` — cannot
+  supersede a different artifact. Chain and correction verification pin
+  `alg: EdDSA` (proposals may still use ES256 embedded JWKs) and try every
+  matching kid until one signature verifies.
+- Adds `.github/workflows/publish.yml` to publish `@odingard/bifrost-verify`
+  to npm with provenance when a GitHub Release is published.
 
 ### Supported formats
 

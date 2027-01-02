@@ -66,14 +66,19 @@ async function verifyJws(
   keys: JsonObject[],
   expectedType: string,
   embeddedKey = false,
+  allowedAlgs: readonly string[] = ['EdDSA'],
 ): Promise<{ payload: JsonObject; key: JsonObject }> {
   const header = decodeJwsHeader(jws);
   if (header.typ !== expectedType) throw new Error('typ');
+  const alg = String(header.alg ?? '');
+  if (!allowedAlgs.includes(alg)) throw new Error('alg');
   const candidates = embeddedKey && header.jwk ? [header.jwk as JsonObject] : keys;
+  // Try every matching kid. A duplicate kid must not shadow the real signer,
+  // and a key that does not verify under the pinned alg is skipped.
   for (const jwk of candidates) {
     if (header.kid && jwk.kid && jwk.kid !== header.kid) continue;
     try {
-      await compactVerify(jws, await importJWK(jwk as JWK, String(header.alg ?? 'ES256')));
+      await compactVerify(jws, await importJWK(jwk as JWK, alg), { algorithms: [alg] });
       return { payload: decodeJwsPayload(jws), key: jwk };
     } catch {
       continue;
@@ -160,6 +165,7 @@ export async function verifyActionChain(
   let decision: JsonObject | undefined;
   let proposal: JsonObject | undefined;
   let prior = '';
+  const verifyingKeyBySha = new Map<string, JsonObject>();
 
   if (chain.format !== 'bifrost-action-chain/1' || !chain.proposal || !chain.decision) {
     integrity = 'invalid';
@@ -193,7 +199,6 @@ export async function verifyActionChain(
     }
   }
 
-  const verifyingKeys: JsonObject[] = [];
   for (const { kind, artifact } of artifacts) {
     let valid = true;
     let failure: string | undefined;
@@ -214,9 +219,14 @@ export async function verifyActionChain(
         execution: 'bifrost-action-execution+jws',
       }[kind];
       if (!keys) throw new Error('signer_keys_unavailable');
-      const verified = await verifyJws(jws, keys, expectedType, kind === 'proposal');
+      const verified = await verifyJws(
+        jws,
+        keys,
+        expectedType,
+        kind === 'proposal',
+        kind === 'proposal' ? ['ES256', 'EdDSA'] : ['EdDSA'],
+      );
       const payload = verified.payload;
-      verifyingKeys.push(verified.key);
       if (kind === 'proposal') proposal = payload;
       if (kind === 'decision') decision = payload;
       const log = bundle.log;
@@ -235,6 +245,7 @@ export async function verifyActionChain(
         )
       )
         throw new Error('log_inclusion_invalid');
+      verifyingKeyBySha.set(artifact.jws_sha256, verified.key);
     } catch (error) {
       valid = false;
       failure = error instanceof Error ? error.message : 'receipt_invalid';
@@ -363,35 +374,19 @@ export async function verifyActionChain(
     }
   }
 
-  // A verified correction whose prior_sha256 matches any artifact's
-  // jws_sha256 supersedes that artifact. Corrections are verified against
-  // independently supplied org keys and the key that verified each artifact,
-  // never against extra keys stuffed into an unsigned bundle keyset.
+  // A verified correction whose prior_sha256 is X supersedes artifact X
+  // only when signed by the exact key that verified X, or by independently
+  // supplied org keys. Keys that verified other artifacts — including a
+  // proposal's embedded jwk — are never pooled.
   let superseded_by: string[] | undefined;
   if (opts.corrections?.length) {
-    const { verifyCorrection } = await import('./correction.ts');
+    const { verifyCorrection, correctionTrustKeys } = await import('./correction.ts');
     superseded_by = [];
-    const artifactShas = new Set(
-      ['proposal', 'decision', 'acceptance', 'execution']
-        .map((k) => chain[k as 'proposal'])
-        .filter((a): a is ActionArtifact => a !== null && a !== undefined)
-        .map((a) => a.jws_sha256),
-    );
-    const trustedKeys: JsonObject[] = [];
-    const seen = new Set<string>();
-    const addKeys = (keys: JsonObject[] | undefined) => {
-      for (const jwk of keys ?? []) {
-        const id = `${jwk.kid ?? ''}:${jwk.x ?? ''}:${jwk.crv ?? ''}`;
-        if (seen.has(id)) continue;
-        seen.add(id);
-        trustedKeys.push(jwk);
-      }
-    };
-    for (const keys of Object.values(opts.orgKeys ?? {})) addKeys(keys.keys);
-    addKeys(verifyingKeys);
-    for (const cjws of opts.corrections) {
-      for (const sha of artifactShas) {
-        const report = await verifyCorrection(cjws, { keys: trustedKeys }, sha);
+    const independentKeys = Object.values(opts.orgKeys ?? {}).flatMap((doc) => doc.keys ?? []);
+    for (const { artifact } of artifacts) {
+      const keys = correctionTrustKeys(verifyingKeyBySha.get(artifact.jws_sha256), independentKeys);
+      for (const cjws of opts.corrections) {
+        const report = await verifyCorrection(cjws, { keys }, artifact.jws_sha256);
         if (report.valid && report.superseded_by) superseded_by.push(report.superseded_by);
       }
     }
