@@ -16,7 +16,7 @@ export type EdKey = {
   publicJwk: JWK & { kid: string; x: string; status?: string };
 };
 
-export async function ed25519Key(kid = randomUUID()): Promise<EdKey> {
+export async function ed25519Key(kid: string = randomUUID()): Promise<EdKey> {
   const pair = await generateKeyPair('Ed25519', { extractable: true });
   const pub = (await exportJWK(pair.publicKey)) as JWK & { x: string };
   return {
@@ -34,7 +34,7 @@ export async function ed25519Key(kid = randomUUID()): Promise<EdKey> {
   };
 }
 
-export async function es256Key(kid = randomUUID()) {
+export async function es256Key(kid: string = randomUUID()) {
   const pair = await generateKeyPair('ES256', { extractable: true });
   const pub = (await exportJWK(pair.publicKey)) as JWK;
   return {
