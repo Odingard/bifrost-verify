@@ -21,6 +21,20 @@ Synced with the current Bifrost verifier export.
   `bifrost-review/2` as `unsupported_protocol`.
 - CI for lint, typecheck, and tests on Linux, macOS, and Windows with
   Node 20 and 22, plus an npm pack dry-run.
+- GitHub Release publish workflow that builds, tests, and runs
+  `npm publish --provenance --access public`.
+
+### Fixed
+
+- Action-chain correction trust is bound per artifact. A correction whose
+  `prior_sha256` is X is checked only against the key that verified X plus
+  independently supplied `--org-keys`. Keys that verified other artifacts
+  are never pooled, so a forged acceptance or a proposal's embedded `jwk`
+  cannot authorize a correction of the decision.
+- Action-chain verification pins `alg: EdDSA` for decisions, acceptances,
+  executions, and delegations (proposals remain ES256 or EdDSA). Duplicate
+  kids are all tried; a correction or chain signature is accepted only if
+  one matching key verifies under the pinned algorithm.
 
 ### Changed
 

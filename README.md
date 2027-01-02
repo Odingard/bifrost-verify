@@ -146,6 +146,11 @@ The report separates these claims:
   (`within_rule` / `outside_rule`).
 - `execution` — `reported` means the deciding org *reported* that the action
   ran; it is not independent confirmation that it did.
+- `superseded_by` — present when `--corrections` / `opts.corrections` is
+  given. A correction of artifact X is accepted only if it verifies under
+  EdDSA with the key that verified X or with independently supplied org
+  keys. A key that verified a different artifact, including a proposal's
+  embedded `jwk`, cannot supersede X.
 
 ```ts
 import { verifyActionChain } from '@odingard/bifrost-verify';
